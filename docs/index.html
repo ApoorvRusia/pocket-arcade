@@ -173,6 +173,20 @@
     color: #ffe9b8; font-size: 16px; font-weight: 700; line-height: 1.6;
   }
   .empty.show { display: block; animation: fadeDown .4s ease both; }
+  .clear {
+    display: none; align-self: center; margin-top: 2px;
+    font-family: inherit; cursor: pointer;
+    font-size: 12.5px; font-weight: 800; color: #fff8eb;
+    padding: 7px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(183,28,28,.9), rgba(120,16,16,.9));
+    border: 2px solid rgba(255,255,255,.55);
+    box-shadow: 0 5px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .clear:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .clear:active { transform: scale(.93); }
+  .clear.show { display: inline-block; animation: fadeDown .3s ease both; }
   .foot {
     margin-top: 38px; text-align: center;
     font-size: 13px; line-height: 1.6; color: #cbb28f;
@@ -185,7 +199,7 @@
   @keyframes iconBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) {
     .badge, h1, .tagline, .card, .foot, .icon, .filters, .count { animation: none !important; }
-    .card, .chip { transition: none; }
+    .card, .chip, .clear { transition: none; }
   }
 </style>
 </head>
@@ -201,6 +215,7 @@
     <div class="frow"><div class="flab">Country</div><div class="chips" id="countryChips"></div></div>
     <div class="frow"><div class="flab">Category</div><div class="chips" id="catChips"></div></div>
     <div class="frow"><div class="flab">Players</div><div class="chips" id="playerChips"></div></div>
+    <button class="clear" id="clearFilters" type="button">✕ Clear all filters</button>
   </div>
   <div class="count" id="count"></div>
 
@@ -408,11 +423,11 @@ var cardEls = [];
 function buildChips(hostId, items, key) {
   var host = document.getElementById(hostId);
   var all = document.createElement("button");
-  all.className = "chip on"; all.textContent = "All"; all.dataset.val = "all";
+  all.className = "chip on"; all.type = "button"; all.textContent = "✨ All"; all.dataset.val = "all";
   host.appendChild(all);
   items.forEach(function (it) {
     var b = document.createElement("button");
-    b.className = "chip"; b.textContent = it.label; b.dataset.val = it.id;
+    b.className = "chip"; b.type = "button"; b.textContent = it.label; b.dataset.val = it.id;
     host.appendChild(b);
   });
   host.addEventListener("click", function (e) {
@@ -428,6 +443,19 @@ function buildChips(hostId, items, key) {
 buildChips("countryChips", COUNTRIES, "country");
 buildChips("catChips", CATEGORIES, "cat");
 buildChips("playerChips", PLAYERS, "players");
+
+var clearEl = document.getElementById("clearFilters");
+function resetFilters() {
+  filters = { country: "all", cat: "all", players: "all" };
+  ["countryChips", "catChips", "playerChips"].forEach(function (id) {
+    var host = document.getElementById(id);
+    Array.prototype.forEach.call(host.children, function (c) {
+      c.classList.toggle("on", c.dataset.val === "all");
+    });
+  });
+  applyFilters();
+}
+clearEl.addEventListener("click", resetFilters);
 
 GAMES.forEach(function (g, idx) {
   var card = document.createElement(g.live ? "a" : "div");
@@ -485,6 +513,8 @@ function applyFilters() {
   });
   countEl.textContent = "Showing " + shown + " game" + (shown === 1 ? "" : "s");
   emptyEl.classList.toggle("show", shown === 0);
+  var anyActive = filters.country !== "all" || filters.cat !== "all" || filters.players !== "all";
+  clearEl.classList.toggle("show", anyActive);
 }
 applyFilters();
 
