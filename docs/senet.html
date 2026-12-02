@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Senet — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 14.5px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .boardWrap {
+    position: relative; z-index: 3; margin-top: 8px;
+    border-radius: 18px; padding: 12px;
+    background: linear-gradient(180deg, #8a5a30, #5d3a1e);
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+    width: min(96vw, 490px);
+  }
+  .board {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px;
+  }
+  .sq {
+    aspect-ratio: 1; border-radius: 7px;
+    background: linear-gradient(180deg, #fff8e1, #efe0bd);
+    border: 2px solid rgba(93,64,55,.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; position: relative;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.8);
+  }
+  .sq .num {
+    position: absolute; left: 3px; top: 1px;
+    font-size: 8.5px; font-weight: 900; color: rgba(93,64,55,.55);
+  }
+  .sq .mark { font-size: 16px; opacity: .8; }
+  .sq.happy { background: linear-gradient(180deg, #ffe082, #ffb300); }
+  .sq.water { background: linear-gradient(180deg, #81d4fa, #29b6f6); }
+  .sq .tok {
+    position: absolute; width: 70%; height: 70%; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 4px 10px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.25);
+    transition: transform .18s cubic-bezier(.3,1.7,.5,1);
+    animation: pieceIn .3s cubic-bezier(.2,1.6,.4,1) both;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  .sq .tok.you { background: radial-gradient(circle at 35% 30%, #bbdefb, #1565c0); }
+  .sq .tok.cpu { background: radial-gradient(circle at 35% 30%, #ffcdd2, #c62828); }
+  .sq.movable { cursor: pointer; box-shadow: inset 0 0 0 3px #ffd54f, 0 0 14px rgba(255,193,7,.8); }
+  .sq.movable .tok { transform: scale(1.14); }
+  .diceRow {
+    position: relative; z-index: 4; margin-top: 12px;
+    display: flex; gap: 8px; justify-content: center; align-items: center; min-height: 44px;
+  }
+  .stick {
+    width: 18px; height: 42px; border-radius: 9px;
+    border: 2.5px solid rgba(93,64,55,.6);
+    transition: transform .3s cubic-bezier(.3,1.6,.5,1);
+  }
+  .stick.light { background: linear-gradient(180deg, #ffe082, #ffb300); }
+  .stick.dark { background: linear-gradient(180deg, #8d6e63, #5d4037); }
+  .stick.flip { animation: flipStick .35s ease; }
+  .rollName { font-size: 18px; font-weight: 900; color: #ffd54f; text-shadow: 0 1px 4px rgba(0,0,0,.6); min-width: 90px; text-align: center; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 10px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .gBtn:disabled { filter: grayscale(.5) brightness(.8); cursor: default; }
+  .gBtn.alt { background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes pieceIn { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes flipStick { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg) scale(1.15); } 100% { transform: rotateX(0); } }
+  @media (prefers-reduced-motion: reduce) { .boardWrap, .sq .tok, .stick.flip { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🏺 SENET</div>
+<div class="status" id="status">Throw the sticks — race your 5 pawns off the board! Land on a rival to swap places.</div>
+<div class="banner" id="banner"></div>
+
+<div class="boardWrap"><div class="board" id="board"></div></div>
+
+<div class="diceRow" id="diceRow"></div>
+
+<div class="hud">
+  <div class="pill gold" id="youPill">🔵 Off 0/5</div>
+  <div class="pill" id="cpuPill">🔴 Off 0/5</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="rollBtn">🎲 THROW</button>
+  <button class="gBtn alt" id="newBtn">🔄 NEW GAME</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndRoll() { beep(500, 0.08, "triangle", 0.15, 800); }
+function sndMove() { beep(660, 0.07, "sine", 0.16, 880); }
+function sndSwap() { beep(400, 0.14, "sine", 0.18, 900); }
+function sndWater() { beep(600, 0.25, "sine", 0.18, 200); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+function sndLose() { beep(330, 0.3, "sawtooth", 0.14, 165); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+// Squares 1..30. Pawns start on 1-10 alternating (you: 1,3,5,7,9; CPU: 2,4,6,8,10).
+// Position 31 = borne off (exact throw needed from 30..26 via 31-p).
+// Square 26 (House of Happiness) must be landed on before passing. Square 27 = Water -> back to 15.
+var boardEl = document.getElementById("board");
+var diceRow = document.getElementById("diceRow");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var youPill = document.getElementById("youPill");
+var cpuPill = document.getElementById("cpuPill");
+var rollBtn = document.getElementById("rollBtn");
+
+var pawns = { you: [], cpu: [] };
+var turn = "you";
+var roll = null; // {sticks:[bool x4], total}
+var busy = false, over = false;
+
+function sqRC(n) {
+  if (n <= 10) return [0, n - 1];
+  if (n <= 20) return [1, 20 - n];
+  return [2, n - 21];
+}
+function isProtected(who, pos) {
+  // Protected if another pawn of same color adjacent (pos-1 or pos+1)
+  return pawns[who].some(function (p) { return p === pos - 1 || p === pos + 1; });
+}
+function legalMoves(who, total) {
+  var moves = [];
+  var mine = pawns[who];
+  var oppWho = who === "you" ? "cpu" : "you";
+  var opp = pawns[oppWho];
+  mine.forEach(function (p, i) {
+    if (p >= 31) return;
+    var np = p + total;
+    if (np > 31) return; // exact bear-off
+    if (p < 26 && np > 26) return; // must land on 26 first
+    if (np <= 30 && mine.indexOf(np) !== -1) return; // own pawn blocks
+    if (np <= 30 && opp.indexOf(np) !== -1 && isProtected(oppWho, np)) return; // protected pair
+    moves.push({ idx: i, from: p, to: np });
+  });
+  return moves;
+}
+function applyMove(who, mv) {
+  var result = { swapped: false, water: false };
+  pawns[who][mv.idx] = mv.to;
+  if (mv.to === 27) {
+    // House of Water: back to 15 or first free square before it
+    var dest = 15;
+    var all = pawns.you.concat(pawns.cpu);
+    while (dest > 1 && all.indexOf(dest) !== -1) dest--;
+    pawns[who][mv.idx] = dest;
+    result.water = true;
+    result.finalPos = dest;
+    return result;
+  }
+  if (mv.to <= 30) {
+    var oppWho = who === "you" ? "cpu" : "you";
+    var oi = pawns[oppWho].indexOf(mv.to);
+    if (oi !== -1) {
+      pawns[oppWho][oi] = mv.from;
+      result.swapped = true;
+    }
+  }
+  result.finalPos = mv.to;
+  return result;
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function offCount(who) { return pawns[who].filter(function (p) { return p >= 31; }).length; }
+function updateHud() {
+  youPill.textContent = "🔵 Off " + offCount("you") + "/5";
+  cpuPill.textContent = "🔴 Off " + offCount("cpu") + "/5";
+}
+function render() {
+  boardEl.innerHTML = "";
+  var moves = (turn === "you" && roll && !busy && !over) ? legalMoves("you", roll.total) : [];
+  var movablePos = {};
+  moves.forEach(function (m) { movablePos[m.from] = m; });
+  var cellTok = {};
+  ["you", "cpu"].forEach(function (who) {
+    pawns[who].forEach(function (p) {
+      if (p >= 1 && p <= 30) {
+        var rc = sqRC(p);
+        cellTok[rc[0] + "," + rc[1]] = { who: who, pos: p };
+      }
+    });
+  });
+  for (var r = 0; r < 3; r++) {
+    for (var c = 0; c < 10; c++) {
+      var sq = document.createElement("div");
+      sq.className = "sq";
+      var n = r === 0 ? c + 1 : r === 1 ? 20 - c : 21 + c;
+      var num = document.createElement("span");
+      num.className = "num";
+      num.textContent = n;
+      sq.appendChild(num);
+      if (n === 26) {
+        sq.classList.add("happy");
+        var m1 = document.createElement("span");
+        m1.className = "mark"; m1.textContent = "😊";
+        sq.appendChild(m1);
+      } else if (n === 27) {
+        sq.classList.add("water");
+        var m2 = document.createElement("span");
+        m2.className = "mark"; m2.textContent = "🌊";
+        sq.appendChild(m2);
+      } else if (n === 15) {
+        var m3 = document.createElement("span");
+        m3.className = "mark"; m3.textContent = "🏠";
+        sq.appendChild(m3);
+      }
+      var t = cellTok[r + "," + c];
+      if (t) {
+        var tok = document.createElement("div");
+        tok.className = "tok " + t.who;
+        tok.textContent = t.who === "you" ? "♟" : "♟";
+        sq.appendChild(tok);
+        if (t.who === "you" && movablePos[t.pos]) {
+          sq.classList.add("movable");
+          (function (mv) {
+            sq.addEventListener("pointerdown", function (e) { e.preventDefault(); playerMove(mv); });
+          })(movablePos[t.pos]);
+        }
+      }
+      boardEl.appendChild(sq);
+    }
+  }
+  renderDice();
+  updateHud();
+}
+function renderDice() {
+  diceRow.innerHTML = "";
+  if (!roll) return;
+  roll.sticks.forEach(function (light) {
+    var el = document.createElement("div");
+    el.className = "stick flip " + (light ? "light" : "dark");
+    diceRow.appendChild(el);
+  });
+  var name = document.createElement("div");
+  name.className = "rollName";
+  name.textContent = "Move " + roll.total + ([1, 4, 5].indexOf(roll.total) !== -1 ? " ↻" : "");
+  diceRow.appendChild(name);
+}
+function endCheck() {
+  if (offCount("you") === 5 || offCount("cpu") === 5) {
+    over = true;
+    if (offCount("you") === 5) {
+      statusEl.textContent = "🎉 All pawns borne off — you win!";
+      showBanner("🏺 YOU WIN!");
+      sndWin();
+      confettiRain(140);
+    } else {
+      statusEl.textContent = "😖 CPU bore off all pawns first. Rematch?";
+      showBanner("CPU WINS");
+      sndLose();
+    }
+    setTimeout(hideBanner, 2800);
+    rollBtn.disabled = true;
+    return true;
+  }
+  return false;
+}
+function doRoll() {
+  var sticks = [0, 0, 0, 0].map(function () { return Math.random() < 0.5; });
+  var lights = sticks.filter(Boolean).length;
+  var total = lights === 0 ? 5 : lights;
+  roll = { sticks: sticks, total: total };
+  sndRoll();
+  render();
+  return total;
+}
+function finishTurn(who) {
+  var again = roll && [1, 4, 5].indexOf(roll.total) !== -1;
+  roll = null;
+  if (endCheck()) { busy = false; render(); return; }
+  if (again) {
+    if (who === "you") {
+      busy = false;
+      rollBtn.disabled = false;
+      statusEl.textContent = "↻ Bonus throw — go again!";
+      render();
+    } else {
+      statusEl.textContent = "↻ CPU gets a bonus throw…";
+      setTimeout(cpuTurn, 750);
+    }
+    return;
+  }
+  if (who === "you") {
+    turn = "cpu";
+    statusEl.textContent = "🔴 CPU's turn…";
+    render();
+    setTimeout(cpuTurn, 650);
+  } else {
+    turn = "you";
+    busy = false;
+    rollBtn.disabled = false;
+    statusEl.textContent = "Your turn — throw the sticks! 🎲";
+    render();
+  }
+}
+function playerMove(mv) {
+  ensureAudio();
+  if (busy || over || turn !== "you" || !roll) return;
+  busy = true;
+  var res = applyMove("you", mv);
+  if (res.water) { sndWater(); statusEl.textContent = "🌊 House of Water! Pawn washed back to square " + res.finalPos + "!"; }
+  else if (res.swapped) { sndSwap(); statusEl.textContent = "⚔️ Attack! You swapped places with the CPU pawn!"; }
+  else sndMove();
+  render();
+  finishTurn("you");
+}
+function cpuChoose(total) {
+  var moves = legalMoves("cpu", total);
+  var best = null, bestScore = -Infinity;
+  moves.forEach(function (mv) {
+    var sc = mv.to;
+    if (mv.to >= 31) sc += 40;
+    if (mv.to === 26) sc += 12;
+    if (mv.to === 27) sc -= 60;
+    if (pawns.you.indexOf(mv.to) !== -1 && mv.to <= 30) sc += 25;
+    sc += Math.random() * 0.6;
+    if (sc > bestScore) { bestScore = sc; best = mv; }
+  });
+  return best;
+}
+function cpuTurn() {
+  if (over) return;
+  var total = doRoll();
+  statusEl.textContent = "🔴 CPU threw " + total + "…";
+  setTimeout(function () {
+    var mv = cpuChoose(total);
+    if (!mv) {
+      statusEl.textContent = "🔴 CPU has no legal move!";
+      finishTurn("cpu");
+      return;
+    }
+    var res = applyMove("cpu", mv);
+    if (res.water) { sndWater(); statusEl.textContent = "🌊 CPU pawn hit the Water — washed back!"; }
+    else if (res.swapped) { sndSwap(); statusEl.textContent = "⚔️ CPU attacked — your pawn swapped back!"; }
+    else sndMove();
+    render();
+    finishTurn("cpu");
+  }, 800);
+}
+rollBtn.addEventListener("click", function () {
+  ensureAudio();
+  if (turn !== "you" || roll || busy || over) return;
+  busy = true;
+  rollBtn.disabled = true;
+  var total = doRoll();
+  setTimeout(function () {
+    if (!legalMoves("you", total).length) {
+      statusEl.textContent = "😖 No legal moves with " + total + "!";
+      finishTurn("you");
+      return;
+    }
+    busy = false;
+    statusEl.textContent = "Threw " + total + " — tap a glowing pawn!";
+    render();
+  }, 500);
+});
+function newGame() {
+  ensureAudio();
+  pawns = { you: [1, 3, 5, 7, 9], cpu: [2, 4, 6, 8, 10] };
+  turn = "you";
+  roll = null;
+  busy = false;
+  over = false;
+  rollBtn.disabled = false;
+  hideBanner();
+  statusEl.textContent = "Throw the sticks — race your 5 pawns off the board! Land on a rival to swap places.";
+  render();
+  beep(660, 0.1, "triangle", 0.16);
+}
+document.getElementById("newBtn").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>
