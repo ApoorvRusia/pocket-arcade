@@ -9,7 +9,7 @@ Little arcade games that run right in your browser — no install, no ads, no ac
 | Game | Status | What it is |
 |------|--------|------------|
 | 🎲 **Dice** | ✅ Playable | A real 3D dice throw. Tap anywhere and the dice tumble in with spin, bounces and ghost trails, then settle — the result is read from whichever face lands on top, never pre-chosen. One die or two; doubles get confetti. |
-| ✊ **Rock Paper Scissors** | 🔜 Coming soon | Championship rounds on the wooden table — pump, reveal, winner glows. |
+| ✊ **Rock Paper Scissors** | ✅ Playable | Championship rounds on the wooden table — glossy sprite hands pump in from the sides, reveal with a spring, winner glows, loser recoils. Score cards, move bubbles, arena shake. |
 | 🪙 **Coin Flip** | 🔜 Coming soon | A glossy 3D coin that spins, arcs and lands heads or tails, with a streak counter. |
 | 🃏 **Memory Match** | 🔜 Coming soon | Flip the cards, find the pairs, beat your best time. |
 
