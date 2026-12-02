@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Guess the Number — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 16px; text-align: center; pointer-events: none;
+    font-size: 22px; font-weight: 900; letter-spacing: .06em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .panel {
+    position: relative; z-index: 3; margin-top: 20px;
+    width: min(90vw, 430px);
+    border-radius: 28px; padding: 22px 20px 20px;
+    background: linear-gradient(180deg, rgba(62,39,35,.92), rgba(38,24,18,.94));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.35);
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+  }
+  .prompt { font-size: 17px; font-weight: 800; color: #ffe9b8; text-align: center; line-height: 1.45; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .display {
+    font-size: 54px; font-weight: 900; color: #fff; line-height: 1;
+    min-width: 150px; text-align: center;
+    padding: 12px 20px; border-radius: 20px;
+    background: linear-gradient(180deg, #15326e, #0d2150);
+    border: 3px solid rgba(255,255,255,.85);
+    box-shadow: inset 0 4px 14px rgba(0,0,0,.55), 0 8px 20px rgba(0,0,0,.4);
+    text-shadow: 0 3px 0 rgba(0,0,0,.4);
+  }
+  .display.shake { animation: shake .4s ease; }
+  .thermoWrap { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+  .thermoLab { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .06em; color: #ffccbc; text-transform: uppercase; }
+  .thermo {
+    height: 22px; border-radius: 999px; overflow: hidden;
+    background: rgba(0,0,0,.45);
+    border: 2.5px solid rgba(255,255,255,.75);
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.5);
+  }
+  .thermoFill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #29b6f6, #26a69a, #ffee58, #ffa726, #ef5350);
+    border-radius: 999px;
+    transition: width .5s cubic-bezier(.2,1.3,.4,1);
+  }
+  .hint { font-size: 16px; font-weight: 800; color: #fff; text-align: center; min-height: 24px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .rangeLine { font-size: 13.5px; font-weight: 700; color: #ffe9b8; text-align: center; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; max-width: 300px; }
+  .key {
+    font-family: inherit; font-size: 22px; font-weight: 900; color: #fff;
+    padding: 14px 0; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(180deg, #42a5f5, #1e88e5 52%, #1565c0);
+    border: 2.5px solid rgba(255,255,255,.85);
+    box-shadow: 0 8px 18px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -6px 12px rgba(0,0,0,.2);
+    text-shadow: 0 2px 0 rgba(0,0,0,.3);
+    transition: transform .13s cubic-bezier(.3,1.6,.5,1), filter .13s ease;
+  }
+  .key:hover { filter: brightness(1.12); }
+  .key:active { transform: scale(.9); }
+  .key.fn { background: linear-gradient(180deg, #b0bec5, #78909c 52%, #546e7a); font-size: 18px; }
+  .key.go { background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); font-size: 18px; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 18px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 15px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 10px 18px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 118px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(28px, 8vw, 44px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .newBtn {
+    position: relative; z-index: 4; margin-top: 14px;
+    font-family: inherit; font-size: 18px; font-weight: 900; letter-spacing: .04em;
+    color: #4e2600; cursor: pointer;
+    padding: 13px 34px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5), 0 0 28px rgba(255,193,7,.35), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .newBtn:hover { filter: brightness(1.08); }
+  .newBtn:active { transform: scale(.93); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } .display.shake { animation: none; } .pill, .key, .newBtn { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🔢 GUESS THE NUMBER</div>
+<div class="banner" id="banner"></div>
+
+<div class="panel">
+  <div class="prompt">I'm thinking of a number between 1 and 100…</div>
+  <div class="display" id="display">?</div>
+  <div class="thermoWrap">
+    <div class="thermoLab"><span>🥶 Freezing</span><span>🔥 Boiling</span></div>
+    <div class="thermo"><div class="thermoFill" id="thermoFill"></div></div>
+  </div>
+  <div class="hint" id="hint">Type a guess and hit GUESS!</div>
+  <div class="rangeLine" id="rangeLine">It's somewhere between 1 and 100.</div>
+  <div class="pad" id="pad"></div>
+</div>
+
+<div class="hud">
+  <div class="pill" id="triesPill">Tries 0</div>
+  <div class="pill" id="bestPill">🏆 Best —</div>
+</div>
+<button class="newBtn" id="newBtn">🔀 NEW NUMBER</button>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndKey() { beep(520, 0.06, "triangle", 0.16); }
+function sndHot(pct) { beep(300 + pct * 6, 0.18, "sine", 0.2, 380 + pct * 6); }
+function sndWin() {
+  [523, 659, 784, 1047].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.25); }, i * 90);
+  });
+}
+function sndBad() { beep(200, 0.18, "sawtooth", 0.16, 140); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti (canvas overlay via bg canvas is busy; use a temp canvas) ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() {
+  fx.width = window.innerWidth; fx.height = window.innerHeight;
+}
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+var display = document.getElementById("display");
+var hintEl = document.getElementById("hint");
+var rangeLine = document.getElementById("rangeLine");
+var thermoFill = document.getElementById("thermoFill");
+var triesPill = document.getElementById("triesPill");
+var bestPill = document.getElementById("bestPill");
+var banner = document.getElementById("banner");
+var pad = document.getElementById("pad");
+
+var secret = 0, tries = 0, lo = 1, hi = 100, entry = "", done = false;
+var best = 0;
+try { best = parseInt(localStorage.getItem("guess-best") || "0", 10) || 0; } catch (e) {}
+if (best) bestPill.textContent = "🏆 Best " + best + " tries";
+
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function updateDisplay() { display.textContent = entry === "" ? "?" : entry; }
+function updateRange() { rangeLine.textContent = "It's somewhere between " + lo + " and " + hi + "."; }
+
+function newGame() {
+  secret = 1 + Math.floor(Math.random() * 100);
+  tries = 0; lo = 1; hi = 100; entry = ""; done = false;
+  triesPill.textContent = "Tries 0";
+  thermoFill.style.width = "0%";
+  hintEl.textContent = "Type a guess and hit GUESS!";
+  hideBanner();
+  updateDisplay(); updateRange();
+  beep(660, 0.1, "triangle", 0.18);
+}
+function heatInfo(diff) {
+  if (diff === 0) return { pct: 100, txt: "🎯 BULLSEYE!" };
+  if (diff <= 2) return { pct: 96, txt: "🔥🔥 BOILING! You're right next to it!" };
+  if (diff <= 5) return { pct: 86, txt: "🔥 Very hot!" };
+  if (diff <= 10) return { pct: 72, txt: "♨️ Hot — closing in." };
+  if (diff <= 18) return { pct: 56, txt: "🌤️ Warm." };
+  if (diff <= 28) return { pct: 40, txt: "🧊 Cool…" };
+  if (diff <= 40) return { pct: 24, txt: "❄️ Cold!" };
+  return { pct: 10, txt: "🥶 Freezing — way off!" };
+}
+function submitGuess() {
+  if (done) return;
+  var g = parseInt(entry, 10);
+  if (isNaN(g) || g < 1 || g > 100) {
+    display.classList.remove("shake"); void display.offsetWidth; display.classList.add("shake");
+    hintEl.textContent = "⚠️ Pick a number from 1 to 100!";
+    sndBad();
+    return;
+  }
+  tries++;
+  triesPill.textContent = "Tries " + tries;
+  popPill(triesPill);
+  var diff = Math.abs(g - secret);
+  var heat = heatInfo(diff);
+  thermoFill.style.width = heat.pct + "%";
+  entry = "";
+  updateDisplay();
+  if (diff === 0) {
+    done = true;
+    var isBest = !best || tries < best;
+    if (isBest) {
+      best = tries;
+      try { localStorage.setItem("guess-best", String(best)); } catch (e) {}
+      bestPill.textContent = "🏆 Best " + best + " tries";
+      popPill(bestPill);
+    }
+    hintEl.textContent = "🎉 You got it in " + tries + (tries === 1 ? " try" : " tries") + "!" + (isBest ? " New best! 🏆" : "");
+    rangeLine.textContent = "The number was " + secret + ". Tap NEW NUMBER to play again.";
+    showBanner("🎯 " + secret + " — NAILED IT!");
+    sndWin();
+    confettiRain(110);
+    setTimeout(hideBanner, 2400);
+    return;
+  }
+  sndHot(heat.pct);
+  if (g < secret) { lo = Math.max(lo, g + 1); hintEl.textContent = heat.txt + " Go HIGHER ⬆️"; }
+  else { hi = Math.min(hi, g - 1); hintEl.textContent = heat.txt + " Go LOWER ⬇️"; }
+  updateRange();
+}
+function pressKey(k) {
+  ensureAudio();
+  if (done && k !== "new") return;
+  if (k === "del") { entry = entry.slice(0, -1); sndKey(); }
+  else if (k === "go") { submitGuess(); return; }
+  else {
+    if (entry.length >= 3) return;
+    if (entry === "" && k === "0") return;
+    entry += k;
+    sndKey();
+  }
+  updateDisplay();
+}
+["1","2","3","4","5","6","7","8","9","del","0","go"].forEach(function (k) {
+  var b = document.createElement("button");
+  b.className = "key" + (k === "del" ? " fn" : "") + (k === "go" ? " go" : "");
+  b.textContent = k === "del" ? "⌫" : (k === "go" ? "GUESS" : k);
+  b.addEventListener("pointerdown", function (e) { e.preventDefault(); pressKey(k); });
+  pad.appendChild(b);
+});
+window.addEventListener("keydown", function (e) {
+  if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+  else if (e.key === "Backspace") pressKey("del");
+  else if (e.key === "Enter") pressKey("go");
+});
+document.getElementById("newBtn").addEventListener("click", function () { ensureAudio(); newGame(); });
+newGame();
+</script>
+</body>
+</html>
