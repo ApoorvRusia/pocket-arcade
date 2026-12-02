@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1a0f08">
-<title>Pocket Arcade — Dice &amp; Rock Paper Scissors</title>
+<title>Pocket Arcade — Browser Games</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; }
@@ -22,8 +22,8 @@
   #bg { position: fixed; inset: 0; z-index: 0; }
   .wrap {
     position: relative; z-index: 1;
-    width: 100%; max-width: 560px;
-    padding: 28px 20px 40px;
+    width: 100%; max-width: 760px;
+    padding: 28px 18px 44px;
     display: flex; flex-direction: column; align-items: center;
   }
   .badge {
@@ -52,108 +52,94 @@
     font-size: 16px; line-height: 1.5; color: #f3e3c8;
     animation: fadeDown .7s ease .22s both;
   }
-  .cards {
-    margin-top: 34px; width: 100%;
-    display: flex; flex-direction: column; gap: 20px;
+  .section {
+    width: 100%; margin-top: 34px;
+    animation: fadeDown .7s ease both;
   }
+  .section h3 {
+    font-size: 13px; font-weight: 900; letter-spacing: .3em; text-transform: uppercase;
+    color: #ffd54f; text-align: center; margin-bottom: 16px;
+    text-shadow: 0 2px 10px rgba(255,160,0,.35);
+  }
+  .cards {
+    width: 100%;
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+  }
+  @media (min-width: 640px) { .cards { grid-template-columns: 1fr 1fr; } }
   .card {
     position: relative;
-    display: flex; align-items: center; gap: 18px;
-    padding: 22px 20px;
-    border-radius: 26px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 16px;
+    border-radius: 24px;
     text-decoration: none; color: inherit;
     border: 3px solid rgba(255,255,255,.85);
-    box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -8px 18px rgba(0,0,0,.22);
-    transform-origin: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -8px 18px rgba(0,0,0,.22);
     transition: transform .18s cubic-bezier(.3,1.5,.5,1), box-shadow .18s ease, filter .18s ease;
-    animation: cardIn .75s cubic-bezier(.2,1.45,.4,1) both;
+    animation: cardIn .7s cubic-bezier(.2,1.45,.4,1) both;
     overflow: hidden;
   }
   .card::after {
     content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 26%;
-    border-radius: 18px; background: rgba(255,255,255,.22);
+    border-radius: 16px; background: rgba(255,255,255,.2);
     pointer-events: none;
   }
-  .card.dice {
-    background: linear-gradient(180deg, #ffe082 0%, #ffb300 52%, #f57c00 100%);
-    animation-delay: .34s;
-  }
-  .card.rps {
-    background: linear-gradient(180deg, #64b5f6 0%, #2196f3 52%, #1565c0 100%);
-    animation-delay: .48s;
-  }
-  .card.coin {
-    background: linear-gradient(180deg, #ba68c8 0%, #9c27b0 52%, #6a1b9a 100%);
-    animation-delay: .60s;
-  }
-  .card.memory {
-    background: linear-gradient(180deg, #4db6ac 0%, #009688 52%, #00695c 100%);
-    animation-delay: .72s;
-  }
-  .card.soon {
-    filter: saturate(.45) brightness(.82);
-    cursor: default;
-  }
-  .card.soon:hover { transform: none; filter: saturate(.45) brightness(.82);
-    box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -8px 18px rgba(0,0,0,.22); }
-  .card.soon:active { transform: none; }
+  a.card:hover { transform: translateY(-4px) scale(1.015); filter: brightness(1.07);
+    box-shadow: 0 20px 42px rgba(0,0,0,.55), 0 0 32px rgba(255,213,79,.28), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -8px 18px rgba(0,0,0,.22); }
+  a.card:active { transform: scale(.96); filter: brightness(.97); }
+  .card.soon { filter: saturate(.4) brightness(.8); cursor: default; }
   .card.soon .icon { animation: none; }
-  .soon-tag {
-    flex: 0 0 auto;
-    font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
-    color: #fff; background: rgba(21,50,110,.92);
-    border: 2px solid rgba(255,255,255,.85);
-    border-radius: 999px; padding: 8px 12px;
-    box-shadow: 0 6px 14px rgba(0,0,0,.35);
-    transform: rotate(3deg);
-  }
-  .card:hover { transform: translateY(-4px) scale(1.015); filter: brightness(1.06);
-    box-shadow: 0 22px 44px rgba(0,0,0,.55), 0 0 34px rgba(255,213,79,.28), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -8px 18px rgba(0,0,0,.22); }
-  .card:active { transform: scale(.965); filter: brightness(.97); }
   .icon {
     flex: 0 0 auto;
-    width: 84px; height: 84px;
+    width: 66px; height: 66px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 52px;
+    font-size: 40px;
     background: rgba(255,255,255,.92);
-    border-radius: 22px;
+    border-radius: 18px;
     border: 3px solid rgba(21,50,110,.9);
     box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 -6px 12px rgba(0,0,0,.12);
     animation: iconBob 2.6s ease-in-out infinite;
   }
-  .card.rps .icon { animation-delay: .5s; }
   .card .txt { flex: 1 1 auto; min-width: 0; }
   .card h2 {
-    font-size: 27px; font-weight: 900; letter-spacing: .02em; line-height: 1.1;
+    font-size: 20px; font-weight: 900; letter-spacing: .02em; line-height: 1.12;
     color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.28), 0 6px 16px rgba(0,0,0,.25);
   }
   .card p {
-    margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: rgba(255,255,255,.95);
+    margin-top: 4px; font-size: 13px; line-height: 1.42; color: rgba(255,255,255,.95);
     text-shadow: 0 1px 2px rgba(0,0,0,.3);
   }
   .play {
     flex: 0 0 auto;
-    font-size: 30px; font-weight: 900; color: #fff;
-    width: 52px; height: 52px; border-radius: 50%;
+    font-size: 20px; font-weight: 900; color: #fff;
+    width: 44px; height: 44px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     background: rgba(21,50,110,.9);
     border: 3px solid rgba(255,255,255,.9);
     box-shadow: 0 8px 18px rgba(0,0,0,.4);
-    padding-left: 4px;
+    padding-left: 3px;
+  }
+  .soon-tag {
+    flex: 0 0 auto;
+    font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    color: #fff; background: rgba(21,50,110,.92);
+    border: 2px solid rgba(255,255,255,.85);
+    border-radius: 999px; padding: 7px 10px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.35);
+    transform: rotate(3deg);
+    white-space: nowrap;
   }
   .foot {
-    margin-top: 36px; text-align: center;
-    font-size: 13px; line-height: 1.6;
-    color: #cbb28f;
-    animation: fadeDown .7s ease .65s both;
+    margin-top: 38px; text-align: center;
+    font-size: 13px; line-height: 1.6; color: #cbb28f;
+    animation: fadeDown .7s ease .5s both;
   }
   .foot b { color: #ffe9b8; }
   @keyframes titlePop { from { opacity:0; transform: scale(.7) translateY(14px); } to { opacity:1; transform: scale(1) translateY(0); } }
   @keyframes fadeDown { from { opacity:0; transform: translateY(-10px); } to { opacity:1; transform: translateY(0); } }
-  @keyframes cardIn { from { opacity:0; transform: translateY(46px) scale(.9); } to { opacity:1; transform: translateY(0) scale(1); } }
-  @keyframes iconBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+  @keyframes cardIn { from { opacity:0; transform: translateY(40px) scale(.92); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes iconBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) {
-    .badge, h1, .tagline, .card, .foot, .icon { animation: none !important; }
+    .badge, h1, .tagline, .card, .foot, .icon, .section { animation: none !important; }
     .card { transition: none; }
   }
 </style>
@@ -164,52 +150,125 @@
   <div class="badge">Pocket Arcade</div>
   <h1>PLAY<br>ANYWHERE</h1>
   <p class="tagline">Little arcade games, right in your browser.<br>No install. No ads. Just tap and play.</p>
-
-  <div class="cards">
-    <a class="card dice" href="dice.html">
-      <div class="icon">🎲</div>
-      <div class="txt">
-        <h2>Dice</h2>
-        <p>A real 3D dice throw — tap anywhere and watch them tumble, bounce and settle. One die or two, doubles get confetti.</p>
-      </div>
-      <div class="play">▶</div>
-    </a>
-
-    <a class="card rps" href="rps.html">
-      <div class="icon">✊</div>
-      <div class="txt">
-        <h2>Rock Paper Scissors</h2>
-        <p>Championship rounds on the wooden table — pump, reveal, winner glows. Beat the opponent, rack up the score.</p>
-      </div>
-      <div class="play">▶</div>
-    </a>
-
-    <a class="card coin" href="coin.html">
-      <div class="icon">🪙</div>
-      <div class="txt">
-        <h2>Coin Flip</h2>
-        <p>A glossy 3D coin that spins, arcs and lands heads or tails. Streak counter included.</p>
-      </div>
-      <div class="play">▶</div>
-    </a>
-
-    <div class="card soon memory">
-      <div class="icon">🃏</div>
-      <div class="txt">
-        <h2>Memory Match</h2>
-        <p>Flip the cards, find the pairs, beat your best time. Easy to learn, hard to put down.</p>
-      </div>
-      <div class="soon-tag">Coming soon</div>
-    </div>
-  </div>
-
+  <div id="sections"></div>
   <p class="foot">Built as static pages — works on any phone or desktop.<br><b>Tip:</b> add this page to your home screen for an app-like icon.</p>
 </div>
 
 <script>
 "use strict";
-// Ambient background: warm wooden-table gradient, twinkling string
-// lights and drifting dust — same house style as the games.
+// Game registry — flip `live` to true as each game ships.
+var SECTIONS = [
+  { name: "⭐ Flagships", games: [
+    { id:"dice", icon:"🎲", name:"Dice", live:true,
+      hook:"A real 3D dice throw — tap anywhere and watch them tumble, bounce and settle. Doubles get confetti.",
+      grad:"linear-gradient(180deg,#ffe082,#ffb300 52%,#f57c00)" },
+    { id:"rps", icon:"✊", name:"Rock Paper Scissors", live:true,
+      hook:"Championship rounds on the wooden table — pump, reveal, winner glows. Beat the opponent.",
+      grad:"linear-gradient(180deg,#64b5f6,#2196f3 52%,#1565c0)" },
+    { id:"coin", icon:"🪙", name:"Coin Flip", live:true,
+      hook:"A glossy 3D coin that spins, arcs and lands heads or tails. Streak counter included.",
+      grad:"linear-gradient(180deg,#ba68c8,#9c27b0 52%,#6a1b9a)" },
+    { id:"memory", icon:"🃏", name:"Memory Match", live:true,
+      hook:"Flip the cards, find the pairs, beat your best time. Easy to learn, hard to put down.",
+      grad:"linear-gradient(180deg,#4db6ac,#009688 52%,#00695c)" }
+  ]},
+  { name: "⚡ Quick Tap", games: [
+    { id:"whack", icon:"🔨", name:"Whack-a-Mole", live:false,
+      hook:"Bonk the moles before they duck back down. 30 seconds, how many can you get?",
+      grad:"linear-gradient(180deg,#aed581,#7cb342 52%,#558b2f)" },
+    { id:"balloon", icon:"🎈", name:"Balloon Pop", live:false,
+      hook:"Balloons float up — pop as many as you can before they escape. Golden ones are worth 5!",
+      grad:"linear-gradient(180deg,#f48fb1,#ec407a 52%,#ad1457)" },
+    { id:"fruit", icon:"🍎", name:"Fruit Catch", live:false,
+      hook:"Slide the basket, catch the falling fruit, dodge the bombs. Three misses and it's over.",
+      grad:"linear-gradient(180deg,#ffb74d,#fb8c00 52%,#e65100)" },
+    { id:"reaction", icon:"⏱️", name:"Reaction Timer", live:false,
+      hook:"Wait for green… then tap as fast as you can. How many milliseconds are you?",
+      grad:"linear-gradient(180deg,#4fc3f7,#039be5 52%,#01579b)" }
+  ]},
+  { name: "🧠 Brain & Skill", games: [
+    { id:"simon", icon:"🔴", name:"Simon", live:false,
+      hook:"Watch the pattern, repeat it back. Each round adds one more. How far can you go?",
+      grad:"linear-gradient(180deg,#9575cd,#673ab7 52%,#4527a0)" },
+    { id:"guess", icon:"🔢", name:"Guess the Number", live:false,
+      hook:"I'm thinking of a number 1–100. The thermometer shows how hot or cold you are.",
+      grad:"linear-gradient(180deg,#81d4fa,#29b6f6 52%,#0277bd)" },
+    { id:"tictactoe", icon:"⭕", name:"Tic-Tac-Toe", live:false,
+      hook:"You vs a smart CPU that blocks, forks and never blunders. Can you beat it?",
+      grad:"linear-gradient(180deg,#80cbc4,#26a69a 52%,#00695c)" },
+    { id:"colormatch", icon:"🎨", name:"Color Match", live:false,
+      hook:"Tap the INK color, not the word. Sounds easy — your brain will disagree.",
+      grad:"linear-gradient(180deg,#ff8a65,#ff5722 52%,#bf360c)" },
+    { id:"slider", icon:"🧩", name:"Sliding Puzzle", live:false,
+      hook:"Slide the tiles into order 1–8. Fewest moves wins bragging rights.",
+      grad:"linear-gradient(180deg,#a1887f,#795548 52%,#4e342e)" }
+  ]},
+  { name: "🕹️ Classics", games: [
+    { id:"snake", icon:"🐍", name:"Snake", live:false,
+      hook:"Eat, grow, don't bite yourself. Swipe or use arrow keys. The eternal classic.",
+      grad:"linear-gradient(180deg,#81c784,#43a047 52%,#2e7d32)" },
+    { id:"2048", icon:"🔲", name:"2048", live:false,
+      hook:"Slide and merge tiles to reach 2048. One more merge… just one more.",
+      grad:"linear-gradient(180deg,#ffcc80,#ffa726 52%,#ef6c00)" },
+    { id:"breakout", icon:"🧱", name:"Brick Breaker", live:false,
+      hook:"Bounce the ball, smash the bricks, don't let it past your paddle.",
+      grad:"linear-gradient(180deg,#7986cb,#3949ab 52%,#1a237e)" },
+    { id:"stack", icon:"🏗️", name:"Stack Tower", live:false,
+      hook:"Drop each block dead-center or the tower gets thinner. How tall can you build?",
+      grad:"linear-gradient(180deg,#90a4ae,#607d8b 52%,#37474f)" },
+    { id:"slots", icon:"🎰", name:"Slot Machine", live:false,
+      hook:"Pull the lever, spin the reels, chase the jackpot. Three of a kind pays big.",
+      grad:"linear-gradient(180deg,#e57373,#e53935 52%,#b71c1c)" },
+    { id:"wheel", icon:"🎡", name:"Prize Wheel", live:false,
+      hook:"Spin the wheel and let fate decide. Great for picking… anything, really.",
+      grad:"linear-gradient(180deg,#f06292,#d81b60 52%,#880e4f)" }
+  ]}
+];
+
+(function renderCards() {
+  var host = document.getElementById("sections");
+  var delay = 0.30;
+  SECTIONS.forEach(function (sec) {
+    var secEl = document.createElement("div");
+    secEl.className = "section";
+    var h = document.createElement("h3");
+    h.textContent = sec.name;
+    secEl.appendChild(h);
+    var grid = document.createElement("div");
+    grid.className = "cards";
+    sec.games.forEach(function (g) {
+      var card = document.createElement(g.live ? "a" : "div");
+      card.className = "card" + (g.live ? "" : " soon");
+      card.style.background = g.grad;
+      card.style.animationDelay = delay + "s";
+      delay += 0.07;
+      if (g.live) card.href = g.id + ".html";
+      var icon = document.createElement("div");
+      icon.className = "icon"; icon.textContent = g.icon;
+      icon.style.animationDelay = (delay * 0.6) + "s";
+      var txt = document.createElement("div");
+      txt.className = "txt";
+      var h2 = document.createElement("h2"); h2.textContent = g.name;
+      var p = document.createElement("p"); p.textContent = g.hook;
+      txt.appendChild(h2); txt.appendChild(p);
+      card.appendChild(icon); card.appendChild(txt);
+      if (g.live) {
+        var play = document.createElement("div");
+        play.className = "play"; play.textContent = "▶";
+        card.appendChild(play);
+      } else {
+        var tag = document.createElement("div");
+        tag.className = "soon-tag"; tag.textContent = "Coming soon";
+        card.appendChild(tag);
+      }
+      grid.appendChild(card);
+    });
+    secEl.appendChild(grid);
+    host.appendChild(secEl);
+  });
+})();
+
+// Ambient background: wooden tabletop, twinkling string lights, dust.
 (function () {
   var cv = document.getElementById("bg");
   var ctx = cv.getContext("2d");
@@ -234,7 +293,6 @@
     return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
   }
   function frame(now) {
-    // wooden tabletop
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -251,12 +309,10 @@
     var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
     rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
     ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-    // vignette for depth
     var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
     vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 
-    // string lights (2 strands)
     for (var s = 0; s < 2; s++) {
       var y0 = 4 + s * 22, sag = 16 + s * 6;
       ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
@@ -278,7 +334,6 @@
         ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
       }
     }
-    // dust
     ctx.fillStyle = "#ffecc8";
     dust.forEach(function (d) {
       var x = (d.x + Math.sin(now * 0.0002 + d.ph) * 0.01) * W;
