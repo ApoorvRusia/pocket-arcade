@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Sliding Puzzle — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 16px; text-align: center; pointer-events: none;
+    font-size: 22px; font-weight: 900; letter-spacing: .06em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 10px; min-height: 26px;
+    font-size: 16px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .board {
+    position: relative; z-index: 3; margin-top: 16px;
+    width: min(84vw, 330px); height: min(84vw, 330px);
+    border-radius: 26px; padding: 10px;
+    background: linear-gradient(180deg, rgba(62,39,35,.92), rgba(38,24,18,.95));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.3), inset 0 6px 18px rgba(0,0,0,.5);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+  }
+  .tile {
+    position: absolute;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(30px, 10vw, 42px); font-weight: 900; color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.3);
+    border-radius: 16px; cursor: pointer;
+    border: 2.5px solid rgba(255,255,255,.85);
+    box-shadow: 0 8px 18px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -8px 14px rgba(0,0,0,.2);
+    transition: left .18s cubic-bezier(.3,1.4,.5,1), top .18s cubic-bezier(.3,1.4,.5,1), filter .15s ease;
+  }
+  .tile:hover { filter: brightness(1.08); }
+  .tile.home { filter: brightness(1.14) saturate(1.15); }
+  .tile.home::after {
+    content: "✓"; position: absolute; right: 6px; top: 3px;
+    font-size: 12px; font-weight: 900; color: rgba(255,255,255,.9);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  .hud {
+    position: relative; z-index: 4; margin-top: 20px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 15px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 10px 18px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 16px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 12px 26px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5), 0 0 26px rgba(255,193,7,.3), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .gBtn.alt { background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .banner {
+    position: fixed; left: 50%; top: 32%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(28px, 8vw, 44px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .board { animation: none; } .tile, .pill, .gBtn { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🧩 SLIDING PUZZLE</div>
+<div class="status" id="status">Slide the tiles into order 1–8!</div>
+<div class="banner" id="banner"></div>
+
+<div class="board" id="board"></div>
+
+<div class="hud">
+  <div class="pill gold" id="movesPill">Moves 0</div>
+  <div class="pill" id="timePill">⏱️ 0s</div>
+  <div class="pill" id="bestPill">🏆 Best —</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="shuffleBtn">🔀 SHUFFLE</button>
+  <button class="gBtn alt" id="peekBtn">👀 PEEK</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndSlide() { beep(340, 0.07, "triangle", 0.16, 460); }
+function sndHome() { beep(880, 0.1, "sine", 0.18); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 90);
+  });
+}
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+var TILE_GRADS = [
+  "linear-gradient(180deg,#ef5350,#e53935 52%,#b71c1c)",
+  "linear-gradient(180deg,#ffa726,#fb8c00 52%,#e65100)",
+  "linear-gradient(180deg,#ffee58,#fdd835 52%,#f9a825)",
+  "linear-gradient(180deg,#66bb6a,#43a047 52%,#2e7d32)",
+  "linear-gradient(180deg,#26c6da,#00acc1 52%,#006064)",
+  "linear-gradient(180deg,#42a5f5,#1e88e5 52%,#0d47a1)",
+  "linear-gradient(180deg,#ab47bc,#8e24aa 52%,#6a1b9a)",
+  "linear-gradient(180deg,#f06292,#ec407a 52%,#ad1457)"
+];
+var boardEl = document.getElementById("board");
+var statusEl = document.getElementById("status");
+var movesPill = document.getElementById("movesPill");
+var timePill = document.getElementById("timePill");
+var bestPill = document.getElementById("bestPill");
+var banner = document.getElementById("banner");
+
+var tiles = [];       // DOM elements, indexed by tile value-1
+var pos = [];         // pos[value-1] = cell index 0..8 (8 = empty cell tracking via blank)
+var blank = 8;        // cell index of the empty space
+var moves = 0, startedAt = 0, timerId = null, solved = false, peeking = false;
+var best = 0;
+try { best = parseInt(localStorage.getItem("slider-best") || "0", 10) || 0; } catch (e) {}
+if (best) bestPill.textContent = "🏆 Best " + best + " moves";
+
+for (var v = 1; v <= 8; v++) {
+  var t = document.createElement("div");
+  t.className = "tile";
+  t.textContent = v;
+  t.style.background = TILE_GRADS[v - 1];
+  t.dataset.val = v;
+  boardEl.appendChild(t);
+  tiles.push(t);
+}
+function cellXY(cell) { return { x: cell % 3, y: Math.floor(cell / 3) }; }
+function layout() {
+  var bw = boardEl.clientWidth, pad = 10, gap = 8;
+  var inner = bw - pad * 2;
+  var size = (inner - gap * 2) / 3;
+  tiles.forEach(function (t, i) {
+    var c = cellXY(pos[i]);
+    t.style.width = size + "px";
+    t.style.height = size + "px";
+    t.style.left = (pad + c.x * (size + gap)) + "px";
+    t.style.top = (pad + c.y * (size + gap)) + "px";
+    t.classList.toggle("home", pos[i] === i);
+  });
+}
+window.addEventListener("resize", layout);
+
+function neighbors(cell) {
+  var c = cellXY(cell), out = [];
+  if (c.x > 0) out.push(cell - 1);
+  if (c.x < 2) out.push(cell + 1);
+  if (c.y > 0) out.push(cell - 3);
+  if (c.y < 2) out.push(cell + 3);
+  return out;
+}
+function isSolved() {
+  for (var i = 0; i < 8; i++) if (pos[i] !== i) return false;
+  return true;
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+
+function slideTile(val) {
+  if (solved || peeking) return;
+  var cell = pos[val - 1];
+  if (neighbors(cell).indexOf(blank) === -1) return;
+  pos[val - 1] = blank;
+  blank = cell;
+  moves++;
+  movesPill.textContent = "Moves " + moves;
+  sndSlide();
+  if (pos[val - 1] === val - 1) sndHome();
+  layout();
+  if (isSolved()) {
+    solved = true;
+    clearInterval(timerId);
+    var secs = Math.round((Date.now() - startedAt) / 1000);
+    var isBest = !best || moves < best;
+    if (isBest) {
+      best = moves;
+      try { localStorage.setItem("slider-best", String(best)); } catch (e) {}
+      bestPill.textContent = "🏆 Best " + best + " moves";
+      popPill(bestPill);
+    }
+    statusEl.textContent = "🎉 Solved in " + moves + " moves, " + secs + "s!" + (isBest ? " New best! 🏆" : "");
+    showBanner("🧩 SOLVED!");
+    sndWin();
+    confettiRain(120);
+    setTimeout(hideBanner, 2400);
+  }
+}
+tiles.forEach(function (t) {
+  t.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    ensureAudio();
+    slideTile(parseInt(t.dataset.val, 10));
+  });
+});
+function shuffle() {
+  ensureAudio();
+  // Random walk from solved state → always solvable.
+  pos = [0, 1, 2, 3, 4, 5, 6, 7];
+  blank = 8;
+  var prev = -1;
+  for (var i = 0; i < 90; i++) {
+    var opts = neighbors(blank).filter(function (c) { return c !== prev; });
+    var next = opts[Math.floor(Math.random() * opts.length)];
+    var val = pos.indexOf(next) + 1;
+    pos[val - 1] = blank;
+    prev = blank;
+    blank = next;
+  }
+  if (isSolved()) { shuffle(); return; }
+  moves = 0; solved = false;
+  movesPill.textContent = "Moves 0";
+  statusEl.textContent = "Slide the tiles into order 1–8!";
+  hideBanner();
+  layout();
+  startedAt = Date.now();
+  clearInterval(timerId);
+  timePill.textContent = "⏱️ 0s";
+  timerId = setInterval(function () {
+    timePill.textContent = "⏱️ " + Math.round((Date.now() - startedAt) / 1000) + "s";
+  }, 500);
+  beep(660, 0.1, "triangle", 0.18);
+}
+document.getElementById("shuffleBtn").addEventListener("click", shuffle);
+document.getElementById("peekBtn").addEventListener("pointerdown", function (e) {
+  e.preventDefault();
+  if (peeking || solved) return;
+  peeking = true;
+  var saved = pos.slice(), savedBlank = blank;
+  pos = [0, 1, 2, 3, 4, 5, 6, 7]; blank = 8;
+  layout();
+  statusEl.textContent = "👀 That's the goal — 1 to 8, left to right!";
+  setTimeout(function () {
+    pos = saved; blank = savedBlank;
+    peeking = false;
+    layout();
+    statusEl.textContent = "Slide the tiles into order 1–8!";
+  }, 1300);
+});
+layout();
+shuffle();
+</script>
+</body>
+</html>
