@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Tambola — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 8px; min-height: 24px;
+    font-size: 15.5px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .callerRow {
+    position: relative; z-index: 3; margin-top: 10px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .ball {
+    width: 92px; height: 92px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 900; color: #4e2600;
+    background: radial-gradient(circle at 35% 30%, #fff8e1, #ffd54f 55%, #f57c00);
+    border: 3.5px solid #fff;
+    box-shadow: 0 14px 32px rgba(0,0,0,.5), 0 0 30px rgba(255,193,7,.4), inset 0 -8px 16px rgba(146,64,0,.3);
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  }
+  .ball.pop { animation: ballPop .45s cubic-bezier(.2,1.8,.4,1) both; }
+  .callBtn {
+    font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .04em;
+    color: #4e2600; cursor: pointer;
+    padding: 16px 30px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3.5px solid #fff;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5), 0 0 30px rgba(255,193,7,.4), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease, opacity .2s ease;
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+  .callBtn:hover { filter: brightness(1.08); }
+  .callBtn:active { transform: scale(.92); }
+  .callBtn:disabled { opacity: .55; animation: none; cursor: default; }
+  .autoBtn {
+    font-family: inherit; font-size: 14px; font-weight: 800; color: #fff; cursor: pointer;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #8d6e63, #5d4037 55%, #3e2723);
+    border: 2.5px solid rgba(255,255,255,.7);
+    box-shadow: 0 8px 18px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .autoBtn:active { transform: scale(.93); }
+  .autoBtn.on {
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00); color: #4e2600;
+    text-shadow: 0 1px 0 rgba(255,255,255,.55); border-color: #fff;
+  }
+  .ticket {
+    position: relative; z-index: 3; margin-top: 16px;
+    width: min(92vw, 430px);
+    border-radius: 18px; padding: 10px;
+    background: linear-gradient(180deg, #fff8e1, #f7ecd2);
+    border: 3px solid rgba(255,255,255,.85);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.9);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+  }
+  .ticketTitle {
+    text-align: center; font-size: 13px; font-weight: 900; letter-spacing: .18em;
+    color: #8a6d3b; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+  .cell {
+    aspect-ratio: 1; border-radius: 9px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(14px, 4.4vw, 19px); font-weight: 900; color: #5d4037;
+    background: linear-gradient(180deg, #fffdf6, #f3e5c8);
+    border: 2px solid rgba(138,109,59,.5);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.8);
+    cursor: pointer;
+    transition: transform .14s cubic-bezier(.3,1.6,.5,1), filter .14s ease;
+  }
+  .cell:active { transform: scale(.9); }
+  .cell.blank { background: rgba(138,109,59,.14); border-color: rgba(138,109,59,.25); cursor: default; box-shadow: none; }
+  .cell.called { background: linear-gradient(180deg, #ffe082, #ffb300); color: #4e2600; border-color: #f57c00; }
+  .cell.marked { background: linear-gradient(180deg, #66bb6a, #43a047); color: #fff; border-color: #2e7d32; }
+  .cell.marked::after {
+    content: "✓"; position: absolute; right: 2px; top: 0;
+    font-size: 10px; font-weight: 900; color: #fff;
+  }
+  .cell.wrong { background: linear-gradient(180deg, #ef5350, #c62828); color: #fff; border-color: #8e1414; animation: shake .35s ease; }
+  .cell.lineDone { box-shadow: 0 0 14px rgba(255,193,7,.85), inset 0 2px 0 rgba(255,255,255,.6); }
+  .hud {
+    position: relative; z-index: 4; margin-top: 14px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #fff; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 3px solid rgba(255,255,255,.9);
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.1); }
+  .gBtn:active { transform: scale(.93); }
+  .history {
+    position: relative; z-index: 3; margin-top: 12px; width: min(92vw, 430px);
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;
+  }
+  .history span {
+    font-size: 12px; font-weight: 800; color: #fff;
+    background: rgba(21,50,110,.8); border: 1.5px solid rgba(255,255,255,.5);
+    border-radius: 999px; padding: 3px 9px;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    animation: chipIn .35s cubic-bezier(.2,1.5,.4,1) both;
+  }
+  .banner {
+    position: fixed; left: 50%; top: 26%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes ballPop { 0% { transform: scale(.4) rotate(-20deg); } 60% { transform: scale(1.18) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes chipIn { from { opacity:0; transform: scale(.6); } to { opacity:1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @media (prefers-reduced-motion: reduce) { .ticket, .ball.pop, .callBtn, .history span { animation: none; } .pill, .cell { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🎟️ TAMBOLA</div>
+<div class="status" id="status">Tap CALL to draw a number, then mark it on your ticket!</div>
+<div class="banner" id="banner"></div>
+
+<div class="callerRow">
+  <div class="ball" id="ball">?</div>
+  <div>
+    <button class="callBtn" id="callBtn">🎱 CALL</button>
+    <div style="height:8px"></div>
+    <button class="autoBtn" id="autoBtn">⏩ AUTO-CALL</button>
+  </div>
+</div>
+
+<div class="ticket">
+  <div class="ticketTitle">🎟️ Your Tambola Ticket</div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="hud">
+  <div class="pill gold" id="markedPill">Marked 0/15</div>
+  <div class="pill" id="calledPill">Called 0/90</div>
+  <div class="pill" id="prizesPill">🏆 Prizes 0</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="newBtn">🔀 NEW TICKET</button>
+</div>
+<div class="history" id="history"></div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndCall() { beep(700, 0.09, "triangle", 0.2, 900); }
+function sndMark() { beep(880, 0.09, "sine", 0.2, 1175); }
+function sndWrong() { beep(200, 0.18, "sawtooth", 0.16, 130); }
+function sndPrize() {
+  [659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.18, "triangle", 0.24); }, i * 80); });
+}
+function sndHouse() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.24, "triangle", 0.25); }, i * 95);
+  });
+}
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Ticket generation ---
+// Standard tambola ticket: 3 rows × 9 cols, 5 numbers per row, 15 total.
+// Column c holds numbers in [c*10+1 .. c*10+10] (col 8: 80..90), sorted ascending down each column.
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function makeTicket() {
+  // counts per column: sum 15, each 1..3
+  var counts;
+  do {
+    counts = [1,1,1,1,1,1,1,1,1];
+    var extra = 6;
+    while (extra > 0) {
+      var c = Math.floor(Math.random() * 9);
+      if (counts[c] < 3) { counts[c]++; extra--; }
+    }
+  } while (false);
+  // Assign rows: each row needs exactly 5 numbers.
+  // Build per-column row picks, retry until row sums are all 5.
+  var grid, rowSums, tries = 0;
+  do {
+    grid = [[null,null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null,null]];
+    rowSums = [0, 0, 0];
+    for (var col = 0; col < 9; col++) {
+      var rows = shuffle([0, 1, 2]).slice(0, counts[col]);
+      var lo = col === 0 ? 1 : col * 10;
+      var hi = col === 8 ? 90 : col * 10 + 9;
+      if (col === 0) { lo = 1; hi = 9; }
+      var pool = [];
+      for (var n = lo; n <= hi; n++) pool.push(n);
+      var nums = shuffle(pool).slice(0, counts[col]).sort(function (a, b) { return a - b; });
+      rows.sort(function (a, b) { return a - b; });
+      rows.forEach(function (r, k) { grid[r][col] = nums[k]; rowSums[r]++; });
+    }
+    tries++;
+  } while ((rowSums[0] !== 5 || rowSums[1] !== 5 || rowSums[2] !== 5) && tries < 300);
+  return grid;
+}
+
+// --- State ---
+var ticket = [], cells = []; // cells[r][c] = element
+var called = {}, marked = {};
+var deck = [], deckIdx = 0;
+var autoTimer = null, over = false;
+var prizes = { line: [false, false, false], corners: false, early5: false, house: false };
+var prizeCount = 0;
+var statusEl = document.getElementById("status");
+var ballEl = document.getElementById("ball");
+var callBtn = document.getElementById("callBtn");
+var autoBtn = document.getElementById("autoBtn");
+var gridEl = document.getElementById("grid");
+var markedPill = document.getElementById("markedPill");
+var calledPill = document.getElementById("calledPill");
+var prizesPill = document.getElementById("prizesPill");
+var banner = document.getElementById("banner");
+var historyEl = document.getElementById("history");
+
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function markedCount() { return Object.keys(marked).length; }
+function updateHud() {
+  markedPill.textContent = "Marked " + markedCount() + "/15";
+  calledPill.textContent = "Called " + deckIdx + "/90";
+  prizesPill.textContent = "🏆 Prizes " + prizeCount;
+}
+function ticketNumbers() {
+  var out = [];
+  ticket.forEach(function (row) { row.forEach(function (v) { if (v !== null) out.push(v); }); });
+  return out;
+}
+function cornerNumbers() {
+  // First & last number of top row + first & last of bottom row
+  var top = ticket[0].filter(function (v) { return v !== null; });
+  var bot = ticket[2].filter(function (v) { return v !== null; });
+  return [top[0], top[top.length - 1], bot[0], bot[bot.length - 1]];
+}
+function awardPrize(name, emoji) {
+  prizeCount++;
+  updateHud();
+  popPill(prizesPill);
+  statusEl.textContent = emoji + " " + name + "! Prize claimed!";
+  showBanner(emoji + " " + name + "!");
+  sndPrize();
+  confettiRain(70);
+  setTimeout(hideBanner, 2200);
+}
+function checkPrizes() {
+  var mc = markedCount();
+  if (!prizes.early5 && mc >= 5) { prizes.early5 = true; awardPrize("EARLY FIVE", "⭐"); }
+  for (var r = 0; r < 3; r++) {
+    if (!prizes.line[r]) {
+      var rowNums = ticket[r].filter(function (v) { return v !== null; });
+      if (rowNums.every(function (v) { return marked[v]; })) {
+        prizes.line[r] = true;
+        cells[r].forEach(function (el, c) { if (ticket[r][c] !== null) el.classList.add("lineDone"); });
+        awardPrize(["TOP LINE", "MIDDLE LINE", "BOTTOM LINE"][r], "🏅");
+      }
+    }
+  }
+  if (!prizes.corners && cornerNumbers().every(function (v) { return marked[v]; })) {
+    prizes.corners = true;
+    awardPrize("FOUR CORNERS", "🔲");
+  }
+  if (!prizes.house && mc === 15) {
+    prizes.house = true;
+    over = true;
+    stopAuto();
+    callBtn.disabled = true;
+    prizeCount++;
+    updateHud();
+    statusEl.textContent = "🎉 FULL HOUSE in " + deckIdx + " calls! Tambola champion!";
+    showBanner("🎉 FULL HOUSE!");
+    sndHouse();
+    confettiRain(150);
+    setTimeout(hideBanner, 3000);
+  }
+}
+function renderTicket() {
+  gridEl.innerHTML = "";
+  cells = [];
+  ticket.forEach(function (row, r) {
+    var rowEls = [];
+    row.forEach(function (v, c) {
+      var el = document.createElement("div");
+      el.className = "cell" + (v === null ? " blank" : "");
+      el.textContent = v === null ? "" : v;
+      if (v !== null) {
+        el.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          ensureAudio();
+          if (over || marked[v]) return;
+          if (called[v]) {
+            marked[v] = true;
+            el.classList.remove("called");
+            el.classList.add("marked");
+            sndMark();
+            updateHud();
+            popPill(markedPill);
+            checkPrizes();
+          } else {
+            el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong");
+            sndWrong();
+            statusEl.textContent = "⚠️ " + v + " hasn't been called yet!";
+          }
+        });
+      }
+      gridEl.appendChild(el);
+      rowEls.push(el);
+    });
+    cells.push(rowEls);
+  });
+}
+function callNumber() {
+  if (over || deckIdx >= 90) return;
+  ensureAudio();
+  var n = deck[deckIdx++];
+  called[n] = true;
+  ballEl.textContent = n;
+  ballEl.classList.remove("pop"); void ballEl.offsetWidth; ballEl.classList.add("pop");
+  sndCall();
+  var chip = document.createElement("span");
+  chip.textContent = n;
+  historyEl.insertBefore(chip, historyEl.firstChild);
+  while (historyEl.children.length > 18) historyEl.removeChild(historyEl.lastChild);
+  // Highlight if on ticket
+  var onTicket = ticketNumbers().indexOf(n) !== -1;
+  if (onTicket && !marked[n]) {
+    ticket.forEach(function (row, r) {
+      row.forEach(function (v, c) {
+        if (v === n) cells[r][c].classList.add("called");
+      });
+    });
+    statusEl.textContent = "🎱 " + n + " — that's on your ticket! Tap it!";
+    beep(1047, 0.12, "sine", 0.2);
+  } else {
+    statusEl.textContent = "🎱 Number " + n + " called.";
+  }
+  updateHud();
+  if (deckIdx >= 90) {
+    stopAuto();
+    callBtn.disabled = true;
+    if (!over) statusEl.textContent = "All 90 numbers called! Mark any you missed.";
+  }
+}
+callBtn.addEventListener("click", callNumber);
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  autoBtn.classList.remove("on");
+  autoBtn.textContent = "⏩ AUTO-CALL";
+}
+autoBtn.addEventListener("click", function () {
+  ensureAudio();
+  if (autoTimer) { stopAuto(); return; }
+  autoBtn.classList.add("on");
+  autoBtn.textContent = "⏸️ STOP AUTO";
+  autoTimer = setInterval(function () {
+    if (over || deckIdx >= 90) { stopAuto(); return; }
+    callNumber();
+  }, 1600);
+});
+function newGame() {
+  ensureAudio();
+  stopAuto();
+  ticket = makeTicket();
+  called = {}; marked = {};
+  deck = shuffle(Array.from({ length: 90 }, function (_, i) { return i + 1; }));
+  deckIdx = 0;
+  over = false;
+  prizes = { line: [false, false, false], corners: false, early5: false, house: false };
+  prizeCount = 0;
+  ballEl.textContent = "?";
+  historyEl.innerHTML = "";
+  callBtn.disabled = false;
+  hideBanner();
+  renderTicket();
+  updateHud();
+  statusEl.textContent = "Tap CALL to draw a number, then mark it on your ticket!";
+  beep(660, 0.1, "triangle", 0.18);
+}
+document.getElementById("newBtn").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>
