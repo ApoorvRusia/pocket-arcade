@@ -365,16 +365,34 @@ function draw(now) {
   for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
     if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
   }
-  // Food (pulsing apple)
+  // Food (pulsing apple, drawn as vector shapes — no emoji-font dependency,
+  // canvas emoji glyphs can paint blank on some Android browsers)
   if (food) {
+    var fx = food.x * cell + cell / 2, fy = food.y * cell + cell / 2;
     var pulse = 1 + 0.12 * Math.sin(now * 0.006);
+    var r = cell * 0.36 * pulse;
     ctx.save();
-    ctx.translate(food.x * cell + cell / 2, food.y * cell + cell / 2);
-    ctx.scale(pulse, pulse);
-    ctx.font = (cell * 0.95) + "px -apple-system, sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 5;
-    ctx.fillText("🍎", 0, 1);
+    // Halo so the fruit is unmissable
+    var halo = ctx.createRadialGradient(fx, fy, r * 0.4, fx, fy, r * 1.9);
+    halo.addColorStop(0, "rgba(255,82,82,0.38)");
+    halo.addColorStop(1, "rgba(255,82,82,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(fx, fy, r * 1.9, 0, 6.2832); ctx.fill();
+    // Body
+    var ag = ctx.createRadialGradient(fx - r * 0.35, fy - r * 0.4, r * 0.2, fx, fy, r * 1.15);
+    ag.addColorStop(0, "#ff8a80"); ag.addColorStop(0.55, "#ef5350"); ag.addColorStop(1, "#b71c1c");
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.arc(fx, fy + r * 0.08, r, 0, 6.2832); ctx.fill();
+    // Stem
+    ctx.strokeStyle = "#6d4c41"; ctx.lineWidth = Math.max(1.5, cell * 0.07); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(fx, fy - r * 0.8);
+    ctx.quadraticCurveTo(fx + r * 0.12, fy - r * 1.1, fx + r * 0.3, fy - r * 1.2); ctx.stroke();
+    // Leaf
+    ctx.fillStyle = "#66bb6a";
+    ctx.beginPath(); ctx.ellipse(fx + r * 0.44, fy - r * 1.0, r * 0.34, r * 0.16, -0.5, 0, 6.2832); ctx.fill();
+    // Shine
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.ellipse(fx - r * 0.38, fy - r * 0.3, r * 0.2, r * 0.32, -0.5, 0, 6.2832); ctx.fill();
     ctx.restore();
   }
   // Snake
