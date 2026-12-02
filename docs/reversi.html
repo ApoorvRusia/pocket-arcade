@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Reversi — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 15px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .boardWrap {
+    position: relative; z-index: 3; margin-top: 10px;
+    border-radius: 18px; padding: 12px;
+    background: linear-gradient(180deg, rgba(27,94,32,.95), rgba(18,64,22,.97));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+  }
+  .board {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px;
+    width: min(86vw, 380px);
+  }
+  .cell {
+    aspect-ratio: 1; border-radius: 6px;
+    background: linear-gradient(180deg, #43a047, #2e7d32);
+    border: 1.5px solid rgba(0,0,0,.3);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .cell.legal { cursor: pointer; box-shadow: inset 0 0 0 3px #ffd54f; }
+  .cell.legal::after {
+    content: ""; width: 30%; height: 30%; border-radius: 50%;
+    background: rgba(255,213,79,.55);
+    animation: pulse .7s ease-in-out infinite alternate;
+  }
+  .disc {
+    width: 80%; height: 80%; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.75);
+    box-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.3);
+    transition: transform .35s cubic-bezier(.3,1.3,.5,1);
+  }
+  .disc.b { background: radial-gradient(circle at 35% 30%, #616161, #111); }
+  .disc.w { background: radial-gradient(circle at 35% 30%, #ffffff, #b0bec5); }
+  .disc.flip { animation: flipDisc .35s ease; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 14px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes flipDisc { 0% { transform: scaleX(1); } 50% { transform: scaleX(.1); } 100% { transform: scaleX(1); } }
+  @keyframes pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(1.35); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .boardWrap { animation: none; } .disc.flip, .cell.legal::after { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">⚫ REVERSI</div>
+<div class="status" id="status">You are ⚫ Black. Tap a glowing square to flip the line!</div>
+<div class="banner" id="banner"></div>
+
+<div class="boardWrap"><div class="board" id="board"></div></div>
+
+<div class="hud">
+  <div class="pill gold" id="youPill">⚫ You 2</div>
+  <div class="pill" id="cpuPill">⚪ CPU 2</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="newBtn">🔄 NEW GAME</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndPlace() { beep(500, 0.07, "sine", 0.18, 750); }
+function sndFlip() { beep(800, 0.05, "triangle", 0.12); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+function sndLose() { beep(330, 0.3, "sawtooth", 0.14, 165); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+// B: 0 empty, 1 black (you), 2 white (CPU)
+var boardEl = document.getElementById("board");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var youPill = document.getElementById("youPill");
+var cpuPill = document.getElementById("cpuPill");
+
+var B = [];
+var turn = 1;
+var busy = false, over = false;
+var lastFlips = {};
+var WEIGHTS = [
+  [120,-20,20,5,5,20,-20,120],
+  [-20,-40,-5,-5,-5,-5,-40,-20],
+  [20,-5,15,3,3,15,-5,20],
+  [5,-5,3,3,3,3,-5,5],
+  [5,-5,3,3,3,3,-5,5],
+  [20,-5,15,3,3,15,-5,20],
+  [-20,-40,-5,-5,-5,-5,-40,-20],
+  [120,-20,20,5,5,20,-20,120]
+];
+var DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+function flipsFor(bd, r, c, who) {
+  if (bd[r][c] !== 0) return [];
+  var opp = who === 1 ? 2 : 1;
+  var all = [];
+  DIRS.forEach(function (d) {
+    var line = [];
+    var nr = r + d[0], nc = c + d[1];
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bd[nr][nc] === opp) {
+      line.push([nr, nc]);
+      nr += d[0]; nc += d[1];
+    }
+    if (line.length && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bd[nr][nc] === who) {
+      all = all.concat(line);
+    }
+  });
+  return all;
+}
+function legalMoves(bd, who) {
+  var moves = [];
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+    var f = flipsFor(bd, r, c, who);
+    if (f.length) moves.push({ r: r, c: c, flips: f });
+  }
+  return moves;
+}
+function applyMove(bd, who, mv) {
+  var b = bd.map(function (row) { return row.slice(); });
+  b[mv.r][mv.c] = who;
+  mv.flips.forEach(function (f) { b[f[0]][f[1]] = who; });
+  return b;
+}
+function counts(bd) {
+  var b = 0, w = 0;
+  bd.forEach(function (row) { row.forEach(function (v) { if (v === 1) b++; else if (v === 2) w++; }); });
+  return { b: b, w: w };
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function updateHud() {
+  var ct = counts(B);
+  youPill.textContent = "⚫ You " + ct.b;
+  cpuPill.textContent = "⚪ CPU " + ct.w;
+}
+function render() {
+  boardEl.innerHTML = "";
+  var moves = (turn === 1 && !busy && !over) ? legalMoves(B, 1) : [];
+  var legal = {};
+  moves.forEach(function (m) { legal[m.r + "," + m.c] = m; });
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      (function (rr, cc) {
+        var cell = document.createElement("div");
+        cell.className = "cell";
+        var v = B[rr][cc];
+        if (v !== 0) {
+          var disc = document.createElement("div");
+          disc.className = "disc " + (v === 1 ? "b" : "w") + (lastFlips[rr + "," + cc] ? " flip" : "");
+          cell.appendChild(disc);
+        } else if (legal[rr + "," + cc]) {
+          cell.classList.add("legal");
+          cell.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            playerMove(legal[rr + "," + cc]);
+          });
+        }
+        boardEl.appendChild(cell);
+      })(r, c);
+    }
+  }
+  updateHud();
+}
+function endGame() {
+  over = true;
+  var ct = counts(B);
+  render();
+  if (ct.b > ct.w) {
+    statusEl.textContent = "🎉 You win " + ct.b + "–" + ct.w + "!";
+    showBanner("⚫ YOU WIN!");
+    sndWin();
+    confettiRain(140);
+  } else if (ct.w > ct.b) {
+    statusEl.textContent = "😖 CPU wins " + ct.w + "–" + ct.b + ". Rematch?";
+    showBanner("CPU WINS");
+    sndLose();
+  } else {
+    statusEl.textContent = "🤝 A tie, " + ct.b + "–" + ct.w + "!";
+    showBanner("TIE!");
+    sndWin();
+  }
+  setTimeout(hideBanner, 2800);
+}
+function afterMove(who) {
+  if (!legalMoves(B, 1).length && !legalMoves(B, 2).length) { endGame(); return; }
+  var next = who === 1 ? 2 : 1;
+  if (!legalMoves(B, next).length) {
+    statusEl.textContent = (next === 1 ? "😖 You have no moves — CPU goes again!" : "⚪ CPU has no moves — you go again!");
+    if (next === 2) {
+      busy = false;
+      render();
+    } else {
+      setTimeout(cpuTurn, 800);
+    }
+    return;
+  }
+  turn = next;
+  if (turn === 2) {
+    statusEl.textContent = "⚪ CPU is thinking…";
+    setTimeout(cpuTurn, 600);
+  } else {
+    busy = false;
+    statusEl.textContent = "Your turn ⚫ — tap a glowing square!";
+    render();
+  }
+}
+function playerMove(mv) {
+  ensureAudio();
+  if (busy || over || turn !== 1) return;
+  busy = true;
+  B = applyMove(B, 1, mv);
+  lastFlips = {};
+  mv.flips.forEach(function (f) { lastFlips[f[0] + "," + f[1]] = true; });
+  sndPlace();
+  setTimeout(sndFlip, 60);
+  render();
+  afterMove(1);
+}
+function cpuChoose() {
+  var moves = legalMoves(B, 2);
+  var best = null, bestScore = -Infinity;
+  moves.forEach(function (mv) {
+    var nb = applyMove(B, 2, mv);
+    var ct = counts(nb);
+    var sc = WEIGHTS[mv.r][mv.c] * 2 + mv.flips.length * 2 + (ct.w - ct.b) * 0.4;
+    // Mobility: prefer leaving opponent fewer moves
+    sc -= legalMoves(nb, 1).length * 1.5;
+    sc += Math.random() * 0.8;
+    if (sc > bestScore) { bestScore = sc; best = mv; }
+  });
+  return best;
+}
+function cpuTurn() {
+  if (over) return;
+  var mv = cpuChoose();
+  if (!mv) { afterMove(2); return; }
+  B = applyMove(B, 2, mv);
+  lastFlips = {};
+  mv.flips.forEach(function (f) { lastFlips[f[0] + "," + f[1]] = true; });
+  sndPlace();
+  setTimeout(sndFlip, 60);
+  render();
+  afterMove(2);
+}
+function newGame() {
+  ensureAudio();
+  B = [];
+  for (var r = 0; r < 8; r++) B.push(new Array(8).fill(0));
+  B[3][3] = 2; B[3][4] = 1; B[4][3] = 1; B[4][4] = 2;
+  turn = 1;
+  busy = false;
+  over = false;
+  lastFlips = {};
+  hideBanner();
+  statusEl.textContent = "You are ⚫ Black. Tap a glowing square to flip the line!";
+  render();
+  beep(660, 0.1, "triangle", 0.16);
+}
+document.getElementById("newBtn").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>
