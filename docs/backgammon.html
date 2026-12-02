@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Backgammon — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 14.5px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .boardWrap {
+    position: relative; z-index: 3; margin-top: 8px;
+    border-radius: 18px; padding: 10px;
+    background: linear-gradient(180deg, #8a5a30, #5d3a1e);
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+    width: min(96vw, 500px);
+  }
+  .board {
+    background: linear-gradient(180deg, #fff8e1, #f3e5c3);
+    border-radius: 10px; padding: 6px;
+    display: grid; grid-template-columns: repeat(13, 1fr);
+    grid-template-rows: 108px 108px;
+    gap: 3px;
+  }
+  .point {
+    position: relative; border-radius: 6px;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 3px; overflow: hidden;
+  }
+  .point::before {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 11px solid transparent; border-right: 11px solid transparent;
+  }
+  .point.top::before { top: 0; border-top: 92px solid rgba(183,28,28,.28); }
+  .point.bottom::before { bottom: 0; border-bottom: 92px solid rgba(183,28,28,.28); }
+  .point.top.alt::before { border-top-color: rgba(21,101,192,.28); }
+  .point.bottom.alt::before { border-bottom-color: rgba(21,101,192,.28); }
+  .point.bottom { flex-direction: column-reverse; padding-top: 0; padding-bottom: 3px; }
+  .point.dest { box-shadow: inset 0 0 0 3px #ffb300; cursor: pointer; }
+  .point.src { cursor: pointer; }
+  .point.src .checker:last-child, .point.bottom.src .checker:last-child { box-shadow: 0 0 12px rgba(255,193,7,.95); }
+  .checker {
+    width: 76%; aspect-ratio: 1; max-width: 30px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.9);
+    box-shadow: 0 2px 5px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.25);
+    flex: none; margin-top: -4px; position: relative; z-index: 2;
+    font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+  .checker:first-child { margin-top: 0; }
+  .checker.w { background: radial-gradient(circle at 35% 30%, #ffffff, #b0bec5); color: #37474f; }
+  .checker.b { background: radial-gradient(circle at 35% 30%, #616161, #212121); color: #fff; }
+  .bar {
+    grid-row: span 2; border-radius: 8px;
+    background: linear-gradient(180deg, #6d4c41, #4e342e);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    color: #ffe9b8; font-size: 10px; font-weight: 900; letter-spacing: .06em;
+  }
+  .bar .checker { width: 70%; margin-top: 0; }
+  .bar.dest { box-shadow: inset 0 0 0 3px #ffb300; cursor: pointer; }
+  .offTray {
+    position: relative; z-index: 3; margin-top: 8px;
+    display: flex; gap: 10px; justify-content: center;
+    font-size: 13px; font-weight: 900; color: #ffe9b8; text-shadow: 0 1px 3px rgba(0,0,0,.6);
+    padding: 8px 18px; border-radius: 999px;
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .offTray.canOff {
+    cursor: pointer; color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55);
+    background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    animation: offPulse .7s ease-in-out infinite alternate;
+  }
+  @keyframes offPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+  .diceRow {
+    position: relative; z-index: 4; margin-top: 10px;
+    display: flex; gap: 10px; justify-content: center; align-items: center; min-height: 52px;
+  }
+  .die {
+    width: 48px; height: 48px; border-radius: 10px;
+    background: linear-gradient(180deg, #fffdf6, #efe0bd);
+    border: 2.5px solid rgba(93,64,55,.5);
+    box-shadow: 0 8px 20px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.9);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 6px;
+  }
+  .die .pip { width: 9px; height: 9px; border-radius: 50%; background: #3e2723; align-self: center; justify-self: center; visibility: hidden; }
+  .die .pip.on { visibility: visible; }
+  .die.used { opacity: .35; filter: grayscale(.6); }
+  .die.rolling { animation: rollDie .12s linear infinite; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 10px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .gBtn:disabled { filter: grayscale(.5) brightness(.8); cursor: default; }
+  .gBtn.alt { background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes rollDie { 0% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-3px); } 100% { transform: rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { .boardWrap { animation: none; } .die.rolling { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🎲 BACKGAMMON</div>
+<div class="status" id="status">You are ⚪ White, moving right-to-left on the bottom. Roll to start!</div>
+<div class="banner" id="banner"></div>
+
+<div class="boardWrap"><div class="board" id="board"></div></div>
+<div class="offTray" id="offTray"></div>
+<div class="diceRow" id="diceRow"></div>
+
+<div class="hud">
+  <div class="pill gold" id="youPill">⚪ Off 0/15</div>
+  <div class="pill" id="cpuPill">⚫ Off 0/15</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="rollBtn">🎲 ROLL</button>
+  <button class="gBtn alt" id="newBtn">🔄 NEW GAME</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndRoll() { beep(400, 0.08, "square", 0.1, 300); }
+function sndMove() { beep(660, 0.06, "sine", 0.16, 880); }
+function sndHit() { beep(300, 0.14, "sawtooth", 0.16, 520); }
+function sndOff() { beep(1047, 0.12, "triangle", 0.2); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+function sndLose() { beep(330, 0.3, "sawtooth", 0.14, 165); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+// Points 0..23. White (you) moves 23 -> 0, bears off past 0. Black (CPU) moves 0 -> 23, bears off past 23.
+// pts[i] > 0 = white count, < 0 = black count.
+var boardEl = document.getElementById("board");
+var diceRow = document.getElementById("diceRow");
+var offTray = document.getElementById("offTray");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var youPill = document.getElementById("youPill");
+var cpuPill = document.getElementById("cpuPill");
+var rollBtn = document.getElementById("rollBtn");
+
+var pts = new Array(24).fill(0);
+var bar = { w: 0, b: 0 };
+var off = { w: 0, b: 0 };
+var turn = "w";
+var dice = []; // remaining moves
+var diceShown = [];
+var selected = null; // point index or "bar"
+var busy = false, over = false;
+
+function setup() {
+  pts = new Array(24).fill(0);
+  // White: 2 on 23, 5 on 12, 3 on 7, 5 on 5
+  pts[23] = 2; pts[12] = 5; pts[7] = 3; pts[5] = 5;
+  // Black: 2 on 0, 5 on 11, 3 on 16, 5 on 18
+  pts[0] = -2; pts[11] = -5; pts[16] = -3; pts[18] = -5;
+  bar = { w: 0, b: 0 };
+  off = { w: 0, b: 0 };
+}
+function dirOf(who) { return who === "w" ? -1 : 1; }
+function ownCount(who, i) { return who === "w" ? Math.max(0, pts[i]) : Math.max(0, -pts[i]); }
+function oppCount(who, i) { return who === "w" ? Math.max(0, -pts[i]) : Math.max(0, pts[i]); }
+function allHome(who) {
+  if (bar[who] > 0) return false;
+  for (var i = 0; i < 24; i++) {
+    if (ownCount(who, i) > 0) {
+      if (who === "w" && i > 5) return false;
+      if (who === "b" && i < 18) return false;
+    }
+  }
+  return true;
+}
+function legalMoves(who, diceList) {
+  // Returns list of {from: idx|'bar', to: idx|'off', die}
+  var moves = [];
+  var dir = dirOf(who);
+  var uniqDice = diceList.filter(function (d, i) { return diceList.indexOf(d) === i; });
+  uniqDice.forEach(function (die) {
+    if (bar[who] > 0) {
+      var entry = who === "w" ? 24 - die : die - 1;
+      if (oppCount(who, entry) <= 1) moves.push({ from: "bar", to: entry, die: die });
+      return;
+    }
+    for (var i = 0; i < 24; i++) {
+      if (ownCount(who, i) === 0) continue;
+      var to = i + dir * die;
+      if (to >= 0 && to <= 23) {
+        if (oppCount(who, to) <= 1) moves.push({ from: i, to: to, die: die });
+      } else if (allHome(who)) {
+        // Bear off: exact, or overshoot if no checker on higher point
+        var exact = (who === "w" && to === -1) || (who === "b" && to === 24);
+        var over2 = (who === "w" && to < -1) || (who === "b" && to > 24);
+        if (exact) moves.push({ from: i, to: "off", die: die });
+        else if (over2) {
+          var higher = false;
+          for (var j = 0; j < 24; j++) {
+            if (ownCount(who, j) > 0) {
+              if (who === "w" && j > i) higher = true;
+              if (who === "b" && j < i) higher = true;
+            }
+          }
+          if (!higher) moves.push({ from: i, to: "off", die: die });
+        }
+      }
+    }
+  });
+  return moves;
+}
+function applyMove(who, mv) {
+  var hit = false;
+  if (mv.from === "bar") bar[who]--;
+  else pts[mv.from] += who === "w" ? -1 : 1;
+  if (mv.to === "off") {
+    off[who]++;
+  } else {
+    if (oppCount(who, mv.to) === 1) {
+      hit = true;
+      pts[mv.to] = 0;
+      bar[who === "w" ? "b" : "w"]++;
+    }
+    pts[mv.to] += who === "w" ? 1 : -1;
+  }
+  var di = dice.indexOf(mv.die);
+  if (di !== -1) dice.splice(di, 1);
+  return hit;
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function updateHud() {
+  youPill.textContent = "⚪ Off " + off.w + "/15";
+  cpuPill.textContent = "⚫ Off " + off.b + "/15";
+  offTray.textContent = "⚪ borne off: " + off.w + " · ⚫ borne off: " + off.b + (bar.w ? " · ⚪ on bar: " + bar.w : "") + (bar.b ? " · ⚫ on bar: " + bar.b : "");
+}
+var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function renderDice(rolling) {
+  diceRow.innerHTML = "";
+  diceShown.forEach(function (d, i) {
+    var el = document.createElement("div");
+    el.className = "die" + (rolling ? " rolling" : "") + (!rolling && dice.indexOf(d) === -1 && diceShown.length ? " used" : "");
+    for (var p = 0; p < 9; p++) {
+      var pip = document.createElement("div");
+      pip.className = "pip" + (PIPS[d].indexOf(p) !== -1 ? " on" : "");
+      el.appendChild(pip);
+    }
+    diceRow.appendChild(el);
+  });
+}
+function render() {
+  boardEl.innerHTML = "";
+  var moves = (turn === "w" && dice.length && !busy && !over) ? legalMoves("w", dice) : [];
+  var srcs = {};
+  var dests = {};
+  moves.forEach(function (m) {
+    srcs[m.from] = true;
+    if (selected !== null && m.from === selected) dests[m.to] = m;
+  });
+  // Top row: points 12..23 left->right, bar in middle column (col 7)
+  var topOrder = [12,13,14,15,16,17, "bar", 18,19,20,21,22,23];
+  var botOrder = [11,10,9,8,7,6, "bar", 5,4,3,2,1,0];
+  function makePoint(idx, isTop) {
+    var el = document.createElement("div");
+    el.className = "point " + (isTop ? "top" : "bottom") + (idx % 2 === 0 ? " alt" : "");
+    var n = pts[idx];
+    var cnt = Math.abs(n);
+    var shown = Math.min(cnt, 5);
+    for (var s = 0; s < shown; s++) {
+      var ch = document.createElement("div");
+      ch.className = "checker " + (n > 0 ? "w" : "b");
+      if (s === shown - 1 && cnt > 5) ch.textContent = cnt;
+      el.appendChild(ch);
+    }
+    if (srcs[idx] && selected === null) el.classList.add("src");
+    if (selected === idx) el.classList.add("src");
+    if (dests[idx]) {
+      el.classList.add("dest");
+      (function (mv) {
+        el.addEventListener("pointerdown", function (e) { e.preventDefault(); playerMove(mv); });
+      })(dests[idx]);
+    } else if (srcs[idx] && turn === "w") {
+      (function (ii) {
+        el.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          selected = selected === ii ? null : ii;
+          sndMove();
+          render();
+        });
+      })(idx);
+    }
+    return el;
+  }
+  topOrder.forEach(function (item) {
+    if (item === "bar") {
+      var barEl = document.createElement("div");
+      barEl.className = "bar";
+      barEl.innerHTML = "<div>BAR</div>";
+      for (var i = 0; i < Math.min(bar.b, 3); i++) {
+        var cb = document.createElement("div"); cb.className = "checker b"; barEl.appendChild(cb);
+      }
+      for (var j = 0; j < Math.min(bar.w, 3); j++) {
+        var cw = document.createElement("div"); cw.className = "checker w"; barEl.appendChild(cw);
+      }
+      if (srcs["bar"] && turn === "w") {
+        barEl.classList.add("dest");
+        barEl.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          selected = selected === "bar" ? null : "bar";
+          render();
+        });
+      }
+      boardEl.appendChild(barEl);
+    } else {
+      boardEl.appendChild(makePoint(item, true));
+    }
+  });
+  botOrder.forEach(function (item) {
+    if (item === "bar") return; // bar spans 2 rows already
+    boardEl.appendChild(makePoint(item, false));
+  });
+  renderDice(false);
+  updateHud();
+  // Bear-off target: the off tray becomes tappable when the selected checker can bear off
+  if (dests["off"]) {
+    offTray.classList.add("canOff");
+    offTray.textContent = "🏠 TAP TO BEAR OFF!";
+    offTray.onclick = function () { playerMove(dests["off"]); };
+  } else {
+    offTray.classList.remove("canOff");
+    offTray.onclick = null;
+  }
+}
+function endCheck() {
+  if (off.w === 15 || off.b === 15) {
+    over = true;
+    if (off.w === 15) {
+      statusEl.textContent = "🎉 All 15 borne off — you win!";
+      showBanner("🎲 YOU WIN!");
+      sndWin();
+      confettiRain(140);
+    } else {
+      statusEl.textContent = "😖 CPU bore off all 15 first. Rematch?";
+      showBanner("CPU WINS");
+      sndLose();
+    }
+    setTimeout(hideBanner, 2800);
+    rollBtn.disabled = true;
+    return true;
+  }
+  return false;
+}
+function afterMoves(who) {
+  if (endCheck()) { busy = false; return; }
+  if (dice.length && legalMoves(who, dice).length) {
+    if (who === "w") {
+      busy = false;
+      statusEl.textContent = "Your move — tap a checker, then a highlighted point.";
+      render();
+    } else {
+      setTimeout(cpuStep, 550);
+    }
+    return;
+  }
+  // Turn over
+  dice = [];
+  diceShown = [];
+  selected = null;
+  if (who === "w") {
+    turn = "b";
+    statusEl.textContent = "⚫ CPU's turn…";
+    render();
+    setTimeout(cpuTurn, 650);
+  } else {
+    turn = "w";
+    busy = false;
+    rollBtn.disabled = false;
+    statusEl.textContent = "Your turn — roll the dice! 🎲";
+    render();
+  }
+}
+function playerMove(mv) {
+  ensureAudio();
+  if (busy || over || turn !== "w") return;
+  var hit = applyMove("w", mv);
+  selected = null;
+  if (hit) { sndHit(); statusEl.textContent = "💥 Hit! CPU checker sent to the bar!"; }
+  else if (mv.to === "off") { sndOff(); popPill(youPill); }
+  else sndMove();
+  render();
+  afterMoves("w");
+}
+function rollDice(who) {
+  var d1 = 1 + Math.floor(Math.random() * 6);
+  var d2 = 1 + Math.floor(Math.random() * 6);
+  diceShown = [d1, d2];
+  dice = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+  sndRoll();
+  renderDice(true);
+  setTimeout(function () { renderDice(false); }, 450);
+}
+function cpuScoreMove(mv) {
+  // Simulate on copies
+  var savePts = pts.slice(), saveBar = { w: bar.w, b: bar.b }, saveOff = { w: off.w, b: off.b }, saveDice = dice.slice();
+  var hit = applyMove("b", mv);
+  var sc = 0;
+  if (hit) sc += 30;
+  if (mv.to === "off") sc += 25;
+  if (mv.from === "bar") sc += 20;
+  // Prefer making points (2+ on a point) and advancing
+  if (mv.to !== "off") {
+    if (ownCount("b", mv.to) === 2) sc += 8;
+    if (ownCount("b", mv.to) === 1 && mv.to < 18) sc -= 4; // exposed blot mid-board
+    sc += mv.to * 0.3;
+  }
+  pts = savePts; bar = saveBar; off = saveOff; dice = saveDice;
+  return sc + Math.random() * 0.6;
+}
+function cpuStep() {
+  if (over) return;
+  var moves = legalMoves("b", dice);
+  if (!moves.length) { afterMoves("b"); return; }
+  var best = null, bestScore = -Infinity;
+  moves.forEach(function (mv) {
+    var sc = cpuScoreMove(mv);
+    if (sc > bestScore) { bestScore = sc; best = mv; }
+  });
+  var hit = applyMove("b", best);
+  if (hit) { sndHit(); statusEl.textContent = "💥 CPU hit your checker — it's on the bar!"; }
+  else if (best.to === "off") { sndOff(); popPill(cpuPill); }
+  else sndMove();
+  render();
+  afterMoves("b");
+}
+function cpuTurn() {
+  if (over) return;
+  rollDice("b");
+  statusEl.textContent = "⚫ CPU rolled " + diceShown.join(" + ") + (dice.length === 4 ? " (doubles!)" : "") + "…";
+  setTimeout(cpuStep, 800);
+}
+rollBtn.addEventListener("click", function () {
+  ensureAudio();
+  if (turn !== "w" || dice.length || busy || over) return;
+  busy = true;
+  rollBtn.disabled = true;
+  rollDice("w");
+  statusEl.textContent = "🎲 You rolled " + diceShown.join(" + ") + (dice.length === 4 ? " (doubles — 4 moves!)" : "") + "!";
+  setTimeout(function () {
+    if (!legalMoves("w", dice).length) {
+      statusEl.textContent = "😖 No legal moves! Turn passes.";
+      dice = [];
+      diceShown = [];
+      busy = false;
+      afterMoves("w");
+      return;
+    }
+    busy = false;
+    statusEl.textContent = "Your move — tap a checker, then a highlighted point.";
+    render();
+  }, 550);
+});
+function newGame() {
+  ensureAudio();
+  setup();
+  turn = "w";
+  dice = [];
+  diceShown = [];
+  selected = null;
+  busy = false;
+  over = false;
+  rollBtn.disabled = false;
+  hideBanner();
+  statusEl.textContent = "You are ⚪ White, moving right-to-left on the bottom. Roll to start!";
+  render();
+  beep(660, 0.1, "triangle", 0.16);
+}
+document.getElementById("newBtn").addEventListener("click", newGame);
+setup();
+render();
+</script>
+</body>
+</html>
