@@ -324,29 +324,35 @@ function isFreeIn(list, t) {
 }
 function dealSolvable() {
   // Build positions, then assign faces by simulated removal (guarantees a solution).
-  var pos = LAYOUT.map(function (p) { return { x: p.x, y: p.y, z: p.z, alive: true, face: null }; });
-  var facePool = [];
-  FACES.forEach(function (f) { facePool.push(f, f, f, f); });
-  facePool = shuffle(facePool);
-  var remaining = pos.slice();
-  var pairIdx = 0;
-  while (remaining.length >= 2) {
-    var free = remaining.filter(function (t) { return isFreeIn(remaining, t); });
-    if (free.length < 2) break; // shouldn't happen with this layout
-    var a = free[Math.floor(Math.random() * free.length)];
-    var b;
-    do { b = free[Math.floor(Math.random() * free.length)]; } while (b === a);
-    var face = facePool[pairIdx * 2 % facePool.length];
-    a.face = face; b.face = face;
-    pairIdx++;
-    remaining = remaining.filter(function (t) { return t !== a && t !== b; });
+  // A random removal order can occasionally deadlock, so retry until it completes.
+  for (var attempt = 0; attempt < 40; attempt++) {
+    var pos = LAYOUT.map(function (p) { return { x: p.x, y: p.y, z: p.z, alive: true, face: null }; });
+    var facePool = [];
+    FACES.forEach(function (f) { facePool.push(f, f, f, f); });
+    facePool = shuffle(facePool);
+    var remaining = pos.slice();
+    var pairIdx = 0;
+    var stuck = false;
+    while (remaining.length >= 2) {
+      var free = remaining.filter(function (t) { return isFreeIn(remaining, t); });
+      if (free.length < 2) { stuck = true; break; }
+      var a = free[Math.floor(Math.random() * free.length)];
+      var b;
+      do { b = free[Math.floor(Math.random() * free.length)]; } while (b === a);
+      var face = facePool[pairIdx * 2 % facePool.length];
+      a.face = face; b.face = face;
+      pairIdx++;
+      remaining = remaining.filter(function (t) { return t !== a && t !== b; });
+    }
+    if (!stuck && remaining.length === 0) return pos;
   }
-  // Any leftovers (shouldn't happen): pair them up arbitrarily
-  for (var i = 0; i + 1 < remaining.length; i += 2) {
-    var f2 = FACES[i % FACES.length];
-    remaining[i].face = f2; remaining[i + 1].face = f2;
+  // Extremely unlikely fallback: pair whatever remains so the board still renders.
+  var pos2 = LAYOUT.map(function (p) { return { x: p.x, y: p.y, z: p.z, alive: true, face: null }; });
+  for (var i = 0; i + 1 < pos2.length; i += 2) {
+    var f2 = FACES[(i / 2) % FACES.length];
+    pos2[i].face = f2; pos2[i + 1].face = f2;
   }
-  return pos;
+  return pos2;
 }
 function layoutTiles() {
   tiles.forEach(function (t) {
