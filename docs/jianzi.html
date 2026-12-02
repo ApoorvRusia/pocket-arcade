@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Jianzi Keepy-Uppy — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: none;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 15px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .boardWrap {
+    position: relative; z-index: 3; margin-top: 8px;
+    border-radius: 18px; padding: 8px;
+    background: linear-gradient(180deg, rgba(62,39,35,.94), rgba(46,28,24,.96));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+  }
+  #game { display: block; border-radius: 12px; background: linear-gradient(180deg, #fff8e1, #f3e5c3); }
+  .hud {
+    position: relative; z-index: 4; margin-top: 12px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .boardWrap { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🪶 JIANZI KEEPY-UPPY</div>
+<div class="status" id="status">Tap the shuttlecock to kick it up — don't let it touch the ground!</div>
+<div class="banner" id="banner"></div>
+
+<div class="boardWrap"><canvas id="game"></canvas></div>
+
+<div class="hud">
+  <div class="pill gold" id="streakPill">🪶 Kicks 0</div>
+  <div class="pill" id="bestPill">🏆 Best 0</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="startBtn">🪶 START</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndKick(streak) { beep(500 + Math.min(streak, 20) * 18, 0.08, "sine", 0.2, 800 + Math.min(streak, 20) * 20); }
+function sndMiss() { beep(200, 0.15, "triangle", 0.1, 150); }
+function sndDrop() { beep(330, 0.35, "sawtooth", 0.15, 110); }
+function sndMile() { beep(1047, 0.14, "triangle", 0.22); setTimeout(function () { beep(1319, 0.16, "triangle", 0.2); }, 80); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var streakPill = document.getElementById("streakPill");
+var bestPill = document.getElementById("bestPill");
+var startBtn = document.getElementById("startBtn");
+
+var W = 0, H = 0;
+var groundY = 0;
+var cock = { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0 };
+var playing = false;
+var streak = 0;
+var best = 0;
+try { best = parseInt(localStorage.getItem("jianzi-best") || "0", 10) || 0; } catch (e) {}
+bestPill.textContent = "🏆 Best " + best;
+var rings = [];
+var lastT = 0;
+
+function resize() {
+  W = Math.min(window.innerWidth * 0.92, 440);
+  H = Math.min(window.innerHeight * 0.56, 500);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  groundY = H - 26;
+  if (!playing) { cock.x = W / 2; cock.y = H * 0.35; }
+}
+window.addEventListener("resize", resize);
+resize();
+
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function drawCock(x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  // Feathers (fan)
+  var featherCols = ["#ef5350", "#ffa726", "#ffee58", "#66bb6a", "#42a5f5"];
+  for (var i = 0; i < 5; i++) {
+    var a = -0.55 + i * 0.275;
+    ctx.save();
+    ctx.rotate(a);
+    var fg = ctx.createLinearGradient(0, 0, 0, -30);
+    fg.addColorStop(0, featherCols[i]);
+    fg.addColorStop(1, "#ffffff");
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-3.5, -4);
+    ctx.quadraticCurveTo(-5, -20, 0, -32);
+    ctx.quadraticCurveTo(5, -20, 3.5, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(93,64,55,0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Weighted base
+  var bg2 = ctx.createRadialGradient(-3, -2, 2, 0, 0, 12);
+  bg2.addColorStop(0, "#ffe082");
+  bg2.addColorStop(0.6, "#ffb300");
+  bg2.addColorStop(1, "#e65100");
+  ctx.fillStyle = bg2;
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.beginPath(); ctx.arc(-3.5, -3.5, 3, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  // Ground
+  var gg = ctx.createLinearGradient(0, groundY, 0, H);
+  gg.addColorStop(0, "#8d6e63");
+  gg.addColorStop(1, "#5d4037");
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.fillRect(0, groundY, W, 2);
+  // Shadow
+  var shScale = Math.max(0.25, 1 - (groundY - cock.y) / (H * 1.1));
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.beginPath();
+  ctx.ellipse(cock.x, groundY + 8, 22 * shScale, 5 * shScale, 0, 0, 6.2832);
+  ctx.fill();
+  // Kick rings
+  rings = rings.filter(function (r) { return now - r.t0 < 380; });
+  rings.forEach(function (r) {
+    var t = (now - r.t0) / 380;
+    ctx.strokeStyle = "rgba(255,193,7," + (0.9 * (1 - t)) + ")";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 14 + t * 34, 0, 6.2832); ctx.stroke();
+  });
+  drawCock(cock.x, cock.y, cock.rot);
+  if (!playing) {
+    ctx.font = "900 17px -apple-system, 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(93,64,55,0.85)";
+    ctx.fillText("Tap START, then tap the shuttlecock!", W / 2, H * 0.62);
+  }
+}
+function frame(now) {
+  var dt = Math.min(0.033, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+  if (playing) {
+    var grav = 620 + Math.min(streak, 40) * 7;
+    cock.vy += grav * dt;
+    cock.x += cock.vx * dt;
+    cock.y += cock.vy * dt;
+    cock.rot += cock.vr * dt;
+    cock.vr *= Math.pow(0.4, dt); // settle rotation
+    cock.rot += (0 - cock.rot) * Math.min(1, dt * 2.2); // ease upright
+    if (cock.x < 22) { cock.x = 22; cock.vx = Math.abs(cock.vx) * 0.7; }
+    if (cock.x > W - 22) { cock.x = W - 22; cock.vx = -Math.abs(cock.vx) * 0.7; }
+    if (cock.y < 30) { cock.y = 30; cock.vy = Math.abs(cock.vy) * 0.4; }
+    if (cock.y >= groundY - 8) {
+      playing = false;
+      cock.y = groundY - 8;
+      cock.vx = 0; cock.vy = 0;
+      sndDrop();
+      var isBest = streak > best;
+      if (isBest) {
+        best = streak;
+        try { localStorage.setItem("jianzi-best", String(best)); } catch (e) {}
+        bestPill.textContent = "🏆 Best " + best;
+        popPill(bestPill);
+      }
+      statusEl.textContent = "🪶 Dropped! " + streak + " kicks" + (isBest && streak > 0 ? " — new best! 🏆" : ". Tap START to go again!");
+      if (streak >= 15) confettiRain(80);
+      startBtn.textContent = "🪶 PLAY AGAIN";
+    }
+  }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function startGame() {
+  ensureAudio();
+  playing = true;
+  streak = 0;
+  streakPill.textContent = "🪶 Kicks 0";
+  cock.x = W / 2;
+  cock.y = H * 0.3;
+  cock.vx = (Math.random() - 0.5) * 60;
+  cock.vy = -120;
+  cock.rot = 0;
+  cock.vr = 0;
+  rings = [];
+  hideBanner();
+  statusEl.textContent = "Tap the shuttlecock to kick it up!";
+  startBtn.textContent = "🪶 RESTART";
+  beep(660, 0.1, "triangle", 0.16);
+}
+canvas.addEventListener("pointerdown", function (e) {
+  ensureAudio();
+  e.preventDefault();
+  if (!playing) return;
+  var rect = canvas.getBoundingClientRect();
+  var x = e.clientX - rect.left, y = e.clientY - rect.top;
+  var d = Math.hypot(x - cock.x, y - cock.y);
+  if (d < 78) {
+    var offset = (cock.x - x) / 78; // -1..1
+    cock.vy = -(430 + Math.random() * 70);
+    cock.vx = offset * 190 + (Math.random() - 0.5) * 40;
+    cock.vr = (Math.random() - 0.5) * 7;
+    streak++;
+    streakPill.textContent = "🪶 Kicks " + streak;
+    popPill(streakPill);
+    rings.push({ x: cock.x, y: cock.y, t0: performance.now() });
+    sndKick(streak);
+    if (streak % 10 === 0) {
+      statusEl.textContent = "🔥 " + streak + " kicks! Keep it up!";
+      sndMile();
+    }
+  } else {
+    sndMiss();
+  }
+});
+startBtn.addEventListener("click", startGame);
+</script>
+</body>
+</html>
