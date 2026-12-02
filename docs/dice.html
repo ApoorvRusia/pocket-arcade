@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b1a10">
+<title>Dice — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overscroll-behavior:none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:#2b1a10; color:#fff8eb; overflow:hidden;
+    touch-action: manipulation; user-select:none; -webkit-user-select:none;
+  }
+  #game { position:fixed; inset:0; display:block; }
+  .topbar {
+    position:fixed; top:0; left:0; right:0; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 4px;
+    pointer-events:none;
+  }
+  .topbar > * { pointer-events:auto; }
+  .back {
+    color:#ffe9b8; text-decoration:none; font-weight:800; font-size:15px;
+    padding:9px 14px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(120,85,50,.95), rgba(84,56,28,.95));
+    border:2px solid rgba(255,255,255,.75);
+    box-shadow:0 6px 16px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    text-shadow:0 1px 2px rgba(0,0,0,.4);
+    transition:transform .15s cubic-bezier(.3,1.5,.5,1), filter .15s ease;
+  }
+  .back:hover { filter:brightness(1.12); transform:translateY(-1px); }
+  .back:active { transform:scale(.94); }
+  .title {
+    font-size:20px; font-weight:900; letter-spacing:.14em; color:#ffecb3;
+    text-shadow:0 2px 0 rgba(60,30,0,.7), 0 6px 18px rgba(0,0,0,.45);
+    pointer-events:none;
+  }
+  .sound {
+    font-size:19px; line-height:1; cursor:pointer;
+    padding:9px 11px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(120,85,50,.95), rgba(84,56,28,.95));
+    border:2px solid rgba(255,255,255,.75);
+    box-shadow:0 6px 16px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .15s cubic-bezier(.3,1.5,.5,1), filter .15s ease;
+  }
+  .sound:hover { filter:brightness(1.12); }
+  .sound:active { transform:scale(.9); }
+  .bottom {
+    position:fixed; left:0; right:0; bottom:0; z-index:5;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding: 6px 12px calc(14px + env(safe-area-inset-bottom));
+    pointer-events:none;
+  }
+  .bottom > * { pointer-events:auto; }
+  #hint {
+    font-size:18px; font-weight:800; color:#fff;
+    text-shadow:0 2px 0 rgba(60,30,0,.75), 0 6px 18px rgba(0,0,0,.5);
+    animation: hintPulse .9s ease-in-out infinite alternate;
+    transition: opacity .4s ease;
+    pointer-events:none;
+  }
+  #hint.gone { opacity:0; }
+  @keyframes hintPulse { from { opacity:1; } to { opacity:.35; } }
+  .selector { display:flex; gap:10px; }
+  .sel {
+    width:118px; height:52px; border-radius:26px; cursor:pointer;
+    font-size:15px; font-weight:900; letter-spacing:.04em; color:#fff;
+    border:3px solid rgba(255,255,255,.85);
+    text-shadow:0 1px 2px rgba(0,0,0,.35);
+    box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -7px 14px rgba(0,0,0,.22);
+    transition:transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease, opacity .16s ease, box-shadow .16s ease;
+    font-family:inherit;
+  }
+  .sel.on  { background:linear-gradient(180deg,#64b5f6,#2196f3 52%,#1565c0); opacity:1; }
+  .sel.off { background:linear-gradient(180deg,#a1887f,#785532 52%,#54381c); opacity:.78; }
+  .sel:hover { filter:brightness(1.1); transform:translateY(-2px); }
+  .sel:active { transform:scale(.93); }
+  @media (prefers-reduced-motion: reduce) { #hint { animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="topbar">
+  <a class="back" href="index.html">← Arcade</a>
+  <div class="title">🎲 DICE</div>
+  <button class="sound" id="soundBtn" aria-label="Toggle sound">🔊</button>
+</div>
+
+<div class="bottom">
+  <div id="hint">Tap anywhere to throw! 🎲</div>
+  <div class="selector">
+    <button class="sel off" id="oneDie">1 DIE</button>
+    <button class="sel on" id="twoDice">2 DICE</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Dice — web port of the Android Dice 3 app.
+   Real 3D cube dice: quaternion tumble with friction, settle
+   snap to the nearest axis-aligned orientation, result READ
+   from whichever face lands on top. Never pre-chosen.
+   ============================================================ */
+
+// ---------------- Config (mirrors AnimationConfig.java) ----------------
+var CFG = {
+  IDLE_BOB_PERIOD_MS: 1600, IDLE_BOB_AMPLITUDE: 5,
+  ROLL_MS: 1250, SETTLE_POP_MS: 280, BANNER_POP_MS: 380,
+  RESULT_HOLD_MS: 1600, DICE_SWITCH_MS: 320, GLOW_MS: 500,
+  ARC_HEIGHT: 150, BOUNCES: 3, SQUASH_MAX: 0.22, GHOST_COUNT: 4,
+  THROW_OMEGA_MIN: 13, THROW_OMEGA_MAX: 21, ANGULAR_FRICTION: 1.8,
+  CAMERA_TILT_X: 30, CAMERA_TILT_Y: -20,
+  BANNER_OVERSHOOT: 2.2, POP_OVERSHOOT: 1.9,
+  BULBS: ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"],
+  CONFETTI: ["#ffc107", "#ffecb3", "#42a5f5", "#ef5350", "#66bb6a", "#ffffff"]
+};
+
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+function overshoot(t, tension) {
+  var u = t - 1;
+  return u * u * ((tension + 1) * u + tension) + 1;
+}
+function rgba(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+}
+
+// ---------------- Die3D (1:1 port of Die3D.java) ----------------
+var FACE_VALUE = [1, 6, 2, 5, 3, 4];
+var FACE_NORMAL = [
+  [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0]
+];
+
+function qDot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3]; }
+function qNormalize(q) {
+  var len = Math.sqrt(qDot(q, q));
+  if (len < 1e-8) return [1, 0, 0, 0];
+  return [q[0]/len, q[1]/len, q[2]/len, q[3]/len];
+}
+function qMultiply(a, b) {
+  return [
+    a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3],
+    a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
+    a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1],
+    a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]
+  ];
+}
+function qAxisAngle(ax, ay, az, rad) {
+  var len = Math.sqrt(ax*ax + ay*ay + az*az);
+  if (len < 1e-6) return [1, 0, 0, 0];
+  var s = Math.sin(rad / 2) / len;
+  return [Math.cos(rad / 2), ax * s, ay * s, az * s];
+}
+function qSlerp(a, b, t) {
+  var d = qDot(a, b), bb = b;
+  if (d < 0) { d = -d; bb = [-b[0], -b[1], -b[2], -b[3]]; }
+  var out = [0, 0, 0, 0], i;
+  if (d > 0.9995) {
+    for (i = 0; i < 4; i++) out[i] = a[i] + (bb[i] - a[i]) * t;
+    return qNormalize(out);
+  }
+  var theta = Math.acos(Math.min(1, d)), sinT = Math.sin(theta);
+  var wa = Math.sin((1 - t) * theta) / sinT, wb = Math.sin(t * theta) / sinT;
+  for (i = 0; i < 4; i++) out[i] = wa * a[i] + wb * bb[i];
+  return qNormalize(out);
+}
+function qToMatrix(q) {
+  var w = q[0], x = q[1], y = q[2], z = q[3];
+  return [
+    1 - 2*(y*y + z*z), 2*(x*y - z*w),     2*(x*z + y*w),
+    2*(x*y + z*w),     1 - 2*(x*x + z*z), 2*(y*z - x*w),
+    2*(x*z - y*w),     2*(y*z + x*w),     1 - 2*(x*x + y*y)
+  ];
+}
+function det3(m) {
+  return m[0]*(m[4]*m[8] - m[5]*m[7]) - m[1]*(m[3]*m[8] - m[5]*m[6]) + m[2]*(m[3]*m[7] - m[4]*m[6]);
+}
+function matrixToQuat(m) {
+  var trace = m[0] + m[4] + m[8], w, x, y, z, s;
+  if (trace > 0) {
+    s = Math.sqrt(trace + 1) * 2; w = s / 4;
+    x = (m[7] - m[5]) / s; y = (m[2] - m[6]) / s; z = (m[3] - m[1]) / s;
+  } else if (m[0] > m[4] && m[0] > m[8]) {
+    s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; w = (m[7] - m[5]) / s;
+    x = s / 4; y = (m[1] + m[3]) / s; z = (m[2] + m[6]) / s;
+  } else if (m[4] > m[8]) {
+    s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; w = (m[2] - m[6]) / s;
+    x = (m[1] + m[3]) / s; y = s / 4; z = (m[5] + m[7]) / s;
+  } else {
+    s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; w = (m[3] - m[1]) / s;
+    x = (m[2] + m[6]) / s; y = (m[5] + m[7]) / s; z = s / 4;
+  }
+  return qNormalize([w, x, y, z]);
+}
+var AXIS_ORIENTATIONS = (function () {
+  var out = [], perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  perms.forEach(function (p) {
+    for (var signs = 0; signs < 8; signs++) {
+      var m = [0,0,0,0,0,0,0,0,0];
+      for (var row = 0; row < 3; row++) {
+        m[row * 3 + p[row]] = ((signs >> row) & 1) === 0 ? 1 : -1;
+      }
+      if (Math.round(det3(m)) === 1) out.push(matrixToQuat(m));
+    }
+  });
+  return out;
+})();
+function topFaceOf(quat) {
+  var m = qToMatrix(quat), best = 0, bestY = -Infinity;
+  for (var i = 0; i < 6; i++) {
+    var n = FACE_NORMAL[i];
+    var wy = m[3]*n[0] + m[4]*n[1] + m[5]*n[2];
+    if (wy > bestY) { bestY = wy; best = i; }
+  }
+  return FACE_VALUE[best];
+}
+function orientationForTopFace(face) {
+  for (var i = 0; i < AXIS_ORIENTATIONS.length; i++) {
+    if (topFaceOf(AXIS_ORIENTATIONS[i]) === face) return AXIS_ORIENTATIONS[i].slice();
+  }
+  return [1, 0, 0, 0];
+}
+function randomOrientation() {
+  var u1 = Math.random(), u2 = Math.random(), u3 = Math.random();
+  var r1 = Math.sqrt(1 - u1), r2 = Math.sqrt(u1);
+  var t2 = 2 * Math.PI * u2, t3 = 2 * Math.PI * u3;
+  return qNormalize([r1 * Math.sin(t2), r1 * Math.cos(t2), r2 * Math.sin(t3), r2 * Math.cos(t3)]);
+}
+
+function Die3D() {
+  this.q = [1, 0, 0, 0];
+  this.wx = 0; this.wy = 0; this.wz = 0;
+  this.frictionK = CFG.ANGULAR_FRICTION;
+}
+Die3D.prototype.setOrientation = function (quat) { this.q = qNormalize(quat.slice()); };
+Die3D.prototype.orientation = function () { return this.q.slice(); };
+Die3D.prototype.randomThrow = function (omegaMin, omegaMax) {
+  this.q = randomOrientation();
+  var u = Math.random() * 2 - 1, theta = Math.random() * Math.PI * 2;
+  var s = Math.sqrt(Math.max(0, 1 - u * u));
+  var mag = omegaMin + Math.random() * (omegaMax - omegaMin);
+  this.wx = s * Math.cos(theta) * mag;
+  this.wy = u * mag;
+  this.wz = s * Math.sin(theta) * mag;
+};
+Die3D.prototype.integrate = function (dt) {
+  if (dt <= 0) return;
+  if (dt > 0.05) dt = 0.05;
+  var dq = qMultiply([0, this.wx, this.wy, this.wz], this.q);
+  for (var i = 0; i < 4; i++) this.q[i] += 0.5 * dq[i] * dt;
+  this.q = qNormalize(this.q);
+  var decay = Math.exp(-this.frictionK * dt);
+  this.wx *= decay; this.wy *= decay; this.wz *= decay;
+};
+Die3D.prototype.snapTarget = function () {
+  var best = AXIS_ORIENTATIONS[0], bestDot = -1;
+  for (var i = 0; i < AXIS_ORIENTATIONS.length; i++) {
+    var d = Math.abs(qDot(this.q, AXIS_ORIENTATIONS[i]));
+    if (d > bestDot) { bestDot = d; best = AXIS_ORIENTATIONS[i]; }
+  }
+  var out = best.slice();
+  if (qDot(this.q, out) < 0) for (var j = 0; j < 4; j++) out[j] = -out[j];
+  return out;
+};
+
+// ---------------- DiceRenderer (port of DiceRenderer.java) ----------------
+var VERTS = [
+  [-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],
+  [-0.5,-0.5, 0.5],[0.5,-0.5, 0.5],[0.5,0.5, 0.5],[-0.5,0.5, 0.5]
+];
+var FACE_VERTS = [
+  [3,2,6,7],[0,1,5,4],[4,5,6,7],[1,0,3,2],[1,2,6,5],[0,4,7,3]
+];
+var FACE_RIGHT = [[1,0,0],[1,0,0],[1,0,0],[-1,0,0],[0,0,-1],[0,0,1]];
+var FACE_UP    = [[0,0,-1],[0,0,1],[0,1,0],[0,1,0],[0,1,0],[0,1,0]];
+function multiply3x3(a, b) {
+  var out = new Array(9);
+  for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) {
+    out[r*3+c] = a[r*3]*b[c] + a[r*3+1]*b[3+c] + a[r*3+2]*b[6+c];
+  }
+  return out;
+}
+function transform3(m, v) {
+  return [
+    m[0]*v[0] + m[1]*v[1] + m[2]*v[2],
+    m[3]*v[0] + m[4]*v[1] + m[5]*v[2],
+    m[6]*v[0] + m[7]*v[1] + m[8]*v[2]
+  ];
+}
+var VIEW = (function () {
+  var ax = CFG.CAMERA_TILT_X * Math.PI / 180, ay = CFG.CAMERA_TILT_Y * Math.PI / 180;
+  var rx = [1,0,0, 0,Math.cos(ax),-Math.sin(ax), 0,Math.sin(ax),Math.cos(ax)];
+  var ry = [Math.cos(ay),0,Math.sin(ay), 0,1,0, -Math.sin(ay),0,Math.cos(ay)];
+  return multiply3x3(rx, ry);
+})();
+var LIGHT = (function () {
+  var l = Math.sqrt(0.35*0.35 + 0.75*0.75 + 0.55*0.55);
+  return [-0.35/l, 0.75/l, 0.55/l];
+})();
+function pipPositions(face, g) {
+  switch (face) {
+    case 1: return [[0,0]];
+    case 2: return [[-g,-g],[g,g]];
+    case 3: return [[-g,-g],[0,0],[g,g]];
+    case 4: return [[-g,-g],[g,-g],[-g,g],[g,g]];
+    case 5: return [[-g,-g],[g,-g],[0,0],[-g,g],[g,g]];
+    case 6: return [[-g,-g],[g,-g],[-g,0],[g,0],[-g,g],[g,g]];
+    default: return [[0,0]];
+  }
+}
+function drawCube(ctx, cx, cy, size, quat, scaleX, scaleY, alpha, glow) {
+  var r = multiply3x3(VIEW, qToMatrix(quat));
+  var proj = VERTS.map(function (v) { return transform3(r, v); });
+  var faceN = FACE_NORMAL.map(function (n) { return transform3(r, n); });
+  var faceZ = [];
+  for (var f = 0; f < 6; f++) {
+    var z = 0;
+    FACE_VERTS[f].forEach(function (v) { z += proj[v][2]; });
+    faceZ[f] = z * 0.25;
+  }
+  var order = [0,1,2,3,4,5].sort(function (a, b) { return faceZ[a] - faceZ[b]; });
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scaleX, scaleY);
+  ctx.globalAlpha = alpha / 255;
+
+  order.forEach(function (fi) {
+    var nz = faceN[fi][2];
+    if (nz <= 0.02) return; // backface culling
+    ctx.beginPath();
+    FACE_VERTS[fi].forEach(function (v, k) {
+      var px = proj[v][0] * size, py = -proj[v][1] * size;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    var light = Math.max(0, faceN[fi][0]*LIGHT[0] + faceN[fi][1]*LIGHT[1] + faceN[fi][2]*LIGHT[2]);
+    var shade = 0.52 + 0.48 * light;
+    ctx.fillStyle = "rgb(" + Math.round(252*shade) + "," + Math.round(250*shade) + "," + Math.round(246*shade) + ")";
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, size * 0.014);
+    ctx.strokeStyle = glow ? "#ffc107" : "#5a688c";
+    ctx.stroke();
+
+    var n = FACE_NORMAL[fi], right = FACE_RIGHT[fi], up = FACE_UP[fi];
+    var pipR = size * 0.088 * (0.45 + 0.55 * nz), g = 0.27;
+    pipPositions(FACE_VALUE[fi], g).forEach(function (pip) {
+      var local = [
+        n[0]*0.5 + right[0]*pip[0] + up[0]*pip[1],
+        n[1]*0.5 + right[1]*pip[0] + up[1]*pip[1],
+        n[2]*0.5 + right[2]*pip[0] + up[2]*pip[1]
+      ];
+      var vp = transform3(r, local);
+      var px = vp[0] * size, py = -vp[1] * size;
+      ctx.fillStyle = "#1e2a50";
+      ctx.beginPath(); ctx.arc(px, py, pipR, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.43)";
+      ctx.beginPath(); ctx.arc(px - pipR*0.3, py - pipR*0.35, pipR*0.32, 0, 6.2832); ctx.fill();
+    });
+  });
+  ctx.restore();
+}
+
+// ---------------- Sound (WebAudio synth) ----------------
+var Sound = {
+  ctx: null, enabled: true,
+  ensure: function () {
+    if (!this.ctx) {
+      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
+    }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+  },
+  blip: function (freq, dur, type, gain, slideTo) {
+    if (!this.enabled || !this.ctx) return;
+    var t = this.ctx.currentTime;
+    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(gain || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  tick:   function () { this.blip(1250, 0.07, "square", 0.05); },
+  rattle: function () { this.blip(1700 + Math.random()*500, 0.04, "square", 0.04); },
+  thud:   function () { this.blip(140, 0.10, "sine", 0.22, 55); },
+  settle: function () { this.blip(880, 0.13, "sine", 0.14); },
+  doubles: function () {
+    var self = this;
+    [660, 880, 1320].forEach(function (f, i) {
+      setTimeout(function () { self.blip(f, 0.16, "sine", 0.14); }, i * 90);
+    });
+  }
+};
+function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+// ---------------- Game state ----------------
+var state = {
+  phase: "IDLE", diceCount: 2, die1: 3, die2: 5, soundOn: true,
+  total: function () { return this.diceCount === 1 ? this.die1 : this.die1 + this.die2; },
+  isDoubles: function () { return this.diceCount === 2 && this.die1 === this.die2; }
+};
+
+// ---------------- Arena ----------------
+var cv = document.getElementById("game");
+var ctx = cv.getContext("2d");
+var W = 0, H = 0, S = 1;
+function dp(v) { return v * S; }
+function resize() {
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S = Math.min(1.5, Math.max(0.8, Math.min(W, H) / 400));
+}
+window.addEventListener("resize", resize);
+resize();
+
+var dieA = new Die3D(), dieB = new Die3D();
+dieA.setOrientation(orientationForTopFace(state.die1));
+dieB.setOrientation(orientationForTopFace(state.die2));
+var phaseStart = performance.now();
+var lastIntA = 0, lastIntB = 0;
+var snapFromA = null, snapToA = null, snapFromB = null, snapToB = null;
+var snapTopA = 3, snapTopB = 5;
+var bouncesFired = 0, lastRattle = 0, settledFired = false, resultFired = false;
+var layoutBlend = 1, layoutFrom = 1, layoutTo = 1, switchStart = performance.now();
+var ghostsA = [], ghostsB = [], particles = [];
+var dust = [];
+for (var di = 0; di < 42; di++) {
+  dust.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random()*2.2,
+              sp: 0.004 + Math.random()*0.012, ph: Math.random()*6.28 });
+}
+var hintDismissed = false;
+
+function startThrow() {
+  if (state.phase === "ROLLING" || state.phase === "SETTLE") return;
+  Sound.ensure();
+  if (!hintDismissed) {
+    hintDismissed = true;
+    document.getElementById("hint").classList.add("gone");
+  }
+  state.phase = "ROLLING";
+  dieA.randomThrow(CFG.THROW_OMEGA_MIN, CFG.THROW_OMEGA_MAX);
+  if (state.diceCount === 2) dieB.randomThrow(CFG.THROW_OMEGA_MIN, CFG.THROW_OMEGA_MAX);
+  var now = performance.now();
+  lastIntA = now; lastIntB = now; phaseStart = now;
+  bouncesFired = 0; lastRattle = 0; settledFired = false; resultFired = false;
+  ghostsA = []; ghostsB = []; particles = [];
+}
+function onDiceCountChanged() {
+  layoutFrom = layoutBlend;
+  layoutTo = state.diceCount === 2 ? 1 : 0;
+  switchStart = performance.now();
+  if (state.diceCount === 2) dieB.setOrientation(orientationForTopFace(state.die2));
+}
+cv.addEventListener("pointerdown", function (e) { e.preventDefault(); startThrow(); });
+
+function spawnConfetti() {
+  var cx = W / 2, cy = H * 0.42;
+  for (var i = 0; i < 70; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var spd = dp(60 + Math.random() * 260);
+    particles.push({
+      x: cx + (Math.random() - 0.5) * W * 0.3, y: cy,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - dp(140),
+      r: dp(2.5 + Math.random() * 3.5),
+      maxLife: 0.9 + Math.random() * 0.9, life: 0,
+      color: CFG.CONFETTI[Math.floor(Math.random() * CFG.CONFETTI.length)],
+      rot: Math.random() * 360, vr: (Math.random() - 0.5) * 540
+    });
+    particles[particles.length - 1].life = particles[particles.length - 1].maxLife;
+  }
+}
+
+function advancePhase(now) {
+  var t = now - phaseStart;
+  if (state.phase === "ROLLING") {
+    if (now - lastRattle > 140 && t < CFG.ROLL_MS - 120) { lastRattle = now; Sound.rattle(); }
+    var due = Math.floor(t * CFG.BOUNCES / CFG.ROLL_MS);
+    if (due > bouncesFired) { bouncesFired = due; Sound.thud(); buzz(14); }
+    if (t >= CFG.ROLL_MS) {
+      snapFromA = dieA.orientation(); snapToA = dieA.snapTarget(); snapTopA = topFaceOf(snapToA);
+      snapFromB = dieB.orientation(); snapToB = dieB.snapTarget(); snapTopB = topFaceOf(snapToB);
+      state.phase = "SETTLE";
+      if (!settledFired) { settledFired = true; Sound.settle(); buzz(35); }
+    }
+  } else if (state.phase === "SETTLE") {
+    if (t >= CFG.ROLL_MS + CFG.SETTLE_POP_MS) {
+      dieA.setOrientation(snapToA); dieB.setOrientation(snapToB);
+      state.die1 = snapTopA; state.die2 = snapTopB;
+      state.phase = "RESULT";
+      if (!resultFired) {
+        resultFired = true;
+        if (state.isDoubles()) { spawnConfetti(); Sound.doubles(); buzz(70); }
+      }
+    }
+  } else if (state.phase === "RESULT") {
+    if (t >= CFG.ROLL_MS + CFG.SETTLE_POP_MS + CFG.RESULT_HOLD_MS) {
+      state.phase = "IDLE"; phaseStart = now;
+    }
+  }
+  if (layoutBlend !== layoutTo) {
+    var lt = clamp01((now - switchStart) / CFG.DICE_SWITCH_MS);
+    layoutBlend = layoutFrom + (layoutTo - layoutFrom) * overshoot(lt, CFG.POP_OVERSHOOT);
+    if (lt >= 1) layoutBlend = layoutTo;
+  }
+}
+
+// ---------------- drawing helpers ----------------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawStar(cx, cy, r, color) {
+  ctx.beginPath();
+  for (var i = 0; i < 10; i++) {
+    var ang = -Math.PI / 2 + i * Math.PI / 5;
+    var rad = (i % 2 === 0) ? r : r * 0.45;
+    var x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function lightenDarken(hex, f) {
+  var n = parseInt(hex.slice(1), 16);
+  var r = Math.min(255, Math.round((n >> 16 & 255) * f));
+  var g = Math.min(255, Math.round((n >> 8 & 255) * f));
+  var b = Math.min(255, Math.round((n & 255) * f));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+function drawTabletop() {
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = dp(2);
+  var vx = W / 2, vy = -H * 0.55, i;
+  for (i = -4; i <= 4; i++) {
+    ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+  }
+  ctx.globalAlpha = 0.43;
+  [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+    ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  var rg = ctx.createRadialGradient(W/2, H*0.5, 10, W/2, H*0.5, W*0.6);
+  rg.addColorStop(0, "rgba(255,224,178,0.27)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+}
+function drawGiftBox(cx, baseY, s, body, ribbon) {
+  ctx.fillStyle = "rgba(0,0,0,0.24)";
+  ctx.beginPath(); ctx.ellipse(cx, baseY, s*0.62, s*0.10, 0, 0, 6.2832); ctx.fill();
+  var g = ctx.createLinearGradient(cx, baseY - s, cx, baseY);
+  g.addColorStop(0, lightenDarken(body, 1.25)); g.addColorStop(0.5, body); g.addColorStop(1, lightenDarken(body, 0.8));
+  ctx.fillStyle = g; roundRect(cx - s/2, baseY - s, s, s, dp(6)); ctx.fill();
+  ctx.fillStyle = lightenDarken(body, 1.15);
+  roundRect(cx - s*0.56, baseY - s*1.12, s*1.12, s*0.24, dp(5)); ctx.fill();
+  ctx.fillStyle = ribbon;
+  ctx.fillRect(cx - s*0.09, baseY - s*1.12, s*0.18, s*1.12);
+  ctx.beginPath(); ctx.arc(cx - s*0.13, baseY - s*1.18, s*0.11, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + s*0.13, baseY - s*1.18, s*0.11, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.27)";
+  roundRect(cx - s*0.42, baseY - s*0.82, s*0.24, s*0.57, dp(8)); ctx.fill();
+}
+function drawTableProps() {
+  drawGiftBox(W * 0.065, H * 0.94, dp(34), "#26a69a", "#f44336");
+  drawGiftBox(W * 0.935, H * 0.94, dp(28), "#42a5f5", "#ffc107");
+  var coins = [[0.36,0.78,12],[0.47,0.82,15],[0.58,0.77,11],[0.66,0.83,13],[0.42,0.80,10]];
+  coins.forEach(function (coin) {
+    var cx = W * coin[0], cy = H * coin[1], rx = dp(coin[2]), ry = rx * 0.38;
+    var g = ctx.createLinearGradient(cx, cy - ry, cx, cy + ry);
+    g.addColorStop(0, "#ffec96"); g.addColorStop(1, "#ffaa00");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = "rgba(160,100,0,0.63)"; ctx.lineWidth = dp(1.2);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx*0.7, ry*0.7, 0, 0, 6.2832); ctx.stroke();
+  });
+}
+function drawStringLights(now) {
+  for (var strand = 0; strand < 2; strand++) {
+    var y0 = dp(4 + strand * 22), sag = dp(16 + strand * 6);
+    ctx.strokeStyle = "rgba(40,24,12,0.78)"; ctx.lineWidth = dp(1.6);
+    ctx.beginPath(); ctx.moveTo(-dp(10), y0);
+    ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + dp(10), y0); ctx.stroke();
+    var bulbs = 9;
+    for (var i = 0; i < bulbs; i++) {
+      var t = (i + 0.5) / bulbs, mt = 1 - t;
+      var x = mt*mt*-dp(10) + 2*mt*t*(W/2) + t*t*(W + dp(10));
+      var y = mt*mt*y0 + 2*mt*t*(y0 + sag*2) + t*t*y0;
+      var col = CFG.BULBS[(i + strand * 2) % CFG.BULBS.length];
+      var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + i * 1.7 + strand);
+      var gl = ctx.createRadialGradient(x, y + dp(7), 1, x, y + dp(7), dp(16) * tw);
+      gl.addColorStop(0, rgba(col, 0.47 * tw)); gl.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(x, y + dp(7), dp(16) * tw, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#322418"; ctx.fillRect(x - dp(2), y, dp(4), dp(4));
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y + dp(8), dp(4.5), 0, 6.2832); ctx.fill();
+    }
+  }
+}
+function drawDust(now) {
+  ctx.fillStyle = "#ffecc8";
+  dust.forEach(function (d) {
+    var x = (d.x + Math.sin(now * 0.0002 + d.ph) * 0.01) * W;
+    var y = (((d.y - (now * d.sp / 1000) % 1) + 1) % 1) * H;
+    ctx.globalAlpha = (40 + 50 * (0.5 + 0.5 * Math.sin(now * 0.001 + d.ph * 3))) / 255;
+    ctx.beginPath(); ctx.arc(x, y, dp(d.r), 0, 6.2832); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function dieSize() { return Math.min(W * 0.30, H * 0.17); }
+function restPos(die) {
+  var cy = H * 0.47;
+  var twoX = die === 0 ? W * 0.32 : W * 0.68;
+  var oneX = W * 0.50;
+  var x = die === 0 ? oneX + (twoX - oneX) * layoutBlend : twoX;
+  return [x, cy];
+}
+function swayQuat(quat, ph, die) {
+  var ang = Math.sin(ph + die) * 2.5 * Math.PI / 180;
+  return qMultiply(qAxisAngle(0, 0, 1, ang), quat);
+}
+
+function drawOneDie(die, size, now, t, appearScale, appearAlpha) {
+  var rest = restPos(die), restX = rest[0], groundY = rest[1];
+  var x = restX, y = groundY, sx = 1, sy = 1, heightFrac = 0;
+  var die3d = die === 0 ? dieA : dieB;
+  var quat = die3d.orientation();
+  var ghosts = die === 0 ? ghostsA : ghostsB;
+  var phase = state.phase;
+
+  if (phase === "IDLE") {
+    var ph = (now % CFG.IDLE_BOB_PERIOD_MS) / CFG.IDLE_BOB_PERIOD_MS * Math.PI * 2;
+    y += Math.sin(ph + die * Math.PI * 0.7) * dp(CFG.IDLE_BOB_AMPLITUDE);
+    quat = swayQuat(quat, ph, die);
+  } else if (phase === "ROLLING") {
+    var lastMs = die === 0 ? lastIntA : lastIntB;
+    var dt = (now - lastMs) / 1000;
+    if (die === 0) lastIntA = now; else lastIntB = now;
+    die3d.integrate(dt);
+    quat = die3d.orientation();
+    var rt = clamp01(t / CFG.ROLL_MS);
+    var ease = 1 - Math.pow(1 - rt, 3);
+    var startX = W * (die === 0 ? 0.44 : 0.56), startY = H * 0.92;
+    x = startX + (restX - startX) * ease;
+    var arc = Math.abs(Math.sin(Math.PI * CFG.BOUNCES * rt));
+    var decay = Math.pow(1 - rt, 0.7);
+    var height = dp(CFG.ARC_HEIGHT) * arc * decay;
+    var baseY = startY + (groundY - startY) * ease;
+    y = baseY - height;
+    heightFrac = clamp01(height / dp(CFG.ARC_HEIGHT));
+    var nearGround = clamp01(1 - height / (dp(CFG.ARC_HEIGHT) * 0.16));
+    var squash = CFG.SQUASH_MAX * nearGround * (1 - rt * 0.55);
+    sy = 1 - squash; sx = 1 + squash * 0.8;
+    ghosts.unshift({ x: x, y: y, sx: sx, sy: sy, quat: quat });
+    while (ghosts.length > CFG.GHOST_COUNT) ghosts.pop();
+  } else if (phase === "SETTLE") {
+    var st = clamp01((t - CFG.ROLL_MS) / CFG.SETTLE_POP_MS);
+    var se = 1 - Math.pow(1 - st, 3);
+    var from = die === 0 ? snapFromA : snapFromB;
+    var to = die === 0 ? snapToA : snapToB;
+    if (from && to) { quat = qSlerp(from, to, se); die3d.setOrientation(quat); }
+    var pop = 1 + 0.14 * Math.sin(Math.PI * st);
+    sx = pop; sy = 2 - pop;
+    ghosts.length = 0;
+  } else if (phase === "RESULT") {
+    var ph2 = (now % CFG.IDLE_BOB_PERIOD_MS) / CFG.IDLE_BOB_PERIOD_MS * Math.PI * 2;
+    y += Math.sin(ph2 + die * Math.PI * 0.7) * dp(CFG.IDLE_BOB_AMPLITUDE) * 0.6;
+    quat = swayQuat(quat, ph2, die);
+  }
+
+  // shadow
+  var shW = size * (0.95 - heightFrac * 0.35) * appearScale;
+  var shA = Math.max(0, (90 - heightFrac * 55) * (appearAlpha / 255)) / 255;
+  ctx.fillStyle = "rgba(20,10,4," + shA + ")";
+  ctx.beginPath();
+  ctx.ellipse(x, groundY + size * 0.59, shW / 2, size * 0.07, 0, 0, 6.2832);
+  ctx.fill();
+
+  // ghosts
+  if (phase === "ROLLING") {
+    for (var i = ghosts.length - 1; i >= 1; i--) {
+      var gh = ghosts[i];
+      var ga = appearAlpha * (0.16 * (ghosts.length - i) / ghosts.length);
+      drawCube(ctx, gh.x, gh.y, size * appearScale, gh.quat, gh.sx, gh.sy, ga, false);
+    }
+  }
+
+  // doubles glow
+  var glow = state.isDoubles() && phase === "RESULT";
+  if (glow) {
+    var sinceResult = t - (CFG.ROLL_MS + CFG.SETTLE_POP_MS);
+    var gt = clamp01(sinceResult / CFG.GLOW_MS);
+    var gr = size * (0.85 + 0.25 * gt) * appearScale;
+    var rg = ctx.createRadialGradient(x, y, 1, x, y, gr);
+    rg.addColorStop(0, "rgba(255,213,79," + (0.63 * gt) + ")");
+    rg.addColorStop(1, "rgba(255,213,79,0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(x, y, gr, 0, 6.2832); ctx.fill();
+  }
+  drawCube(ctx, x, y, size * appearScale, quat, sx, sy, appearAlpha, glow);
+}
+
+function drawDice(now) {
+  var size = dieSize(), t = now - phaseStart;
+  drawOneDie(0, size, now, t, 1, 255);
+  var bScale = clamp01(layoutBlend);
+  var bAlpha = Math.round(255 * bScale);
+  if (bAlpha > 4) drawOneDie(1, size, now, t, bScale, bAlpha);
+}
+
+function drawParticles() {
+  if (!particles.length) return;
+  var dt = 1 / 60;
+  particles = particles.filter(function (p) {
+    p.life -= dt;
+    if (p.life <= 0) return false;
+    p.vy += dp(320) * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    var a = Math.min(1, p.life / (p.maxLife * 0.5));
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot * Math.PI / 180);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2);
+    ctx.restore();
+    return true;
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawResult(now) {
+  if (state.phase !== "RESULT") return;
+  var resultStart = CFG.ROLL_MS + CFG.SETTLE_POP_MS;
+  var sinceResult = (now - phaseStart) - resultStart;
+  if (sinceResult < 0) return;
+  var alpha = 1, remaining = CFG.RESULT_HOLD_MS - sinceResult;
+  if (remaining < 300) alpha = Math.max(0, remaining / 300);
+
+  // TOTAL pill — direct show, subtle pop-in (no counting)
+  var pop = 1 + 0.18 * (1 - clamp01(sinceResult / 250));
+  var pillW = dp(200), pillH = dp(60);
+  var pcx = W / 2, pcy = dp(96) + pillH / 2;
+  ctx.save();
+  ctx.translate(pcx, pcy);
+  ctx.scale(pop, pop);
+  ctx.globalAlpha = alpha;
+  var pillGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, pillW * 0.62);
+  pillGlow.addColorStop(0, "rgba(255,193,7,0.43)"); pillGlow.addColorStop(1, "rgba(255,193,7,0)");
+  ctx.fillStyle = pillGlow;
+  ctx.beginPath(); ctx.arc(0, 0, pillW * 0.62, 0, 6.2832); ctx.fill();
+  var pg = ctx.createLinearGradient(0, -pillH / 2, 0, pillH / 2);
+  pg.addColorStop(0, "#ffd54f"); pg.addColorStop(0.55, "#ffa000"); pg.addColorStop(1, "#f57c00");
+  ctx.fillStyle = pg;
+  roundRect(-pillW/2, -pillH/2, pillW, pillH, dp(30)); ctx.fill();
+  ctx.lineWidth = dp(3); ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.43)";
+  roundRect(-pillW/2 + dp(14), -pillH/2 + dp(6), pillW - dp(28), dp(11), dp(6)); ctx.fill();
+  drawStar(-pillW/2 + dp(2), -pillH/2 + dp(2), dp(10), "#ffffff");
+  drawStar( pillW/2 - dp(2), -pillH/2 + dp(2), dp(10), "#ffffff");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(146,64,0,0.59)"; ctx.shadowBlur = dp(3); ctx.shadowOffsetY = dp(2);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 " + dp(15) + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  ctx.fillText("TOTAL", -dp(40), 0);
+  ctx.font = "900 " + dp(42) + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  ctx.fillText(String(state.total()), dp(42), dp(2));
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.restore();
+
+  // DOUBLES banner
+  if (state.isDoubles()) {
+    var bt = clamp01(sinceResult / CFG.BANNER_POP_MS);
+    var scale = overshoot(bt, CFG.BANNER_OVERSHOOT);
+    var text = "DOUBLES!";
+    ctx.font = "900 " + dp(30) + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+    var tw = ctx.measureText(text).width;
+    var bw = tw + dp(56), bh = dp(58);
+    ctx.save();
+    ctx.translate(W / 2, H * 0.47);
+    ctx.rotate(-2 * Math.PI / 180);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    var bg = ctx.createLinearGradient(0, -bh/2, 0, bh/2);
+    bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#ffe082");
+    ctx.fillStyle = bg;
+    roundRect(-bw/2, -bh/2, bw, bh, dp(18)); ctx.fill();
+    ctx.lineWidth = dp(4); ctx.strokeStyle = "#15326e"; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.31)";
+    roundRect(-bw/2 + dp(10), -bh/2 + dp(6), bw - dp(20), dp(10), dp(6)); ctx.fill();
+    drawStar(-bw/2 + dp(4), -bh/2 + dp(2), dp(11), "#ffc107");
+    drawStar( bw/2 - dp(4), -bh/2 + dp(2), dp(11), "#ffc107");
+    drawStar(-bw/2 + dp(4),  bh/2 - dp(2), dp(9), "#42a5f5");
+    drawStar( bw/2 - dp(4),  bh/2 - dp(2), dp(9), "#42a5f5");
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#15326e";
+    ctx.fillText(text, 0, dp(2));
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function frame(now) {
+  advancePhase(now);
+  drawTabletop();
+  drawTableProps();
+  drawStringLights(now);
+  drawDust(now);
+  drawDice(now);
+  drawParticles();
+  drawResult(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------------- DOM wiring ----------------
+var oneBtn = document.getElementById("oneDie");
+var twoBtn = document.getElementById("twoDice");
+function refreshSelector() {
+  oneBtn.className = "sel " + (state.diceCount === 1 ? "on" : "off");
+  twoBtn.className = "sel " + (state.diceCount === 2 ? "on" : "off");
+}
+function pickCount(n) {
+  if (state.diceCount === n) return;
+  if (state.phase === "ROLLING" || state.phase === "SETTLE") return;
+  Sound.ensure();
+  state.diceCount = n;
+  Sound.tick();
+  refreshSelector();
+  onDiceCountChanged();
+}
+oneBtn.addEventListener("click", function () { pickCount(1); });
+twoBtn.addEventListener("click", function () { pickCount(2); });
+var soundBtn = document.getElementById("soundBtn");
+soundBtn.addEventListener("click", function () {
+  state.soundOn = !state.soundOn;
+  Sound.enabled = state.soundOn;
+  Sound.ensure();
+  soundBtn.textContent = state.soundOn ? "🔊" : "🔇";
+  if (state.soundOn) Sound.tick();
+});
+refreshSelector();
+</script>
+</body>
+</html>
