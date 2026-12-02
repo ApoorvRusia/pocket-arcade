@@ -321,6 +321,7 @@ var startBtn = document.getElementById("startBtn");
 
 var ROUND_TIME = 10;
 var score = 0, round = 0, target = null;
+var targetDeck = [];
 var timeLeft = 0, timerId = null, playing = false, lock = false;
 var best = 0;
 try { best = parseInt(localStorage.getItem("karuta-best") || "0", 10) || 0; } catch (e) {}
@@ -345,8 +346,11 @@ function nextRound() {
   if (round >= 10) { endGame(); return; }
   round++;
   lock = false;
-  var picks = shuffle(ITEMS).slice(0, 12);
-  target = picks[Math.floor(Math.random() * picks.length)];
+  if (!targetDeck.length) targetDeck = shuffle(ITEMS);
+  target = targetDeck.pop();
+  var picks = shuffle(ITEMS.filter(function (it) { return it !== target; })).slice(0, 11);
+  picks.push(target);
+  picks = shuffle(picks);
   clueText.textContent = "“" + target[2] + "”";
   grid.innerHTML = "";
   picks.forEach(function (item, i) {
@@ -431,6 +435,7 @@ function startGame() {
   ensureAudio();
   score = 0;
   round = 0;
+  targetDeck = shuffle(ITEMS);
   playing = true;
   hideBanner();
   updateHud();
