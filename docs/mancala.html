@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Mancala — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 15px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .boardWrap {
+    position: relative; z-index: 3; margin-top: 10px;
+    border-radius: 18px; padding: 14px;
+    background: linear-gradient(180deg, #8a5a30, #5d3a1e);
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25), inset 0 8px 24px rgba(0,0,0,.3);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+    width: min(94vw, 470px);
+  }
+  .rowLabel { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #ffe9b8; text-align: center; margin: 2px 0 6px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .boardGrid {
+    display: grid; grid-template-columns: 52px repeat(6, 1fr) 52px;
+    grid-template-rows: 64px 64px;
+    gap: 7px; align-items: stretch;
+  }
+  .pit, .store {
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 32%, #6d4c41, #3e2723 75%);
+    border: 2.5px solid rgba(255,224,178,.55);
+    box-shadow: inset 0 6px 14px rgba(0,0,0,.65), inset 0 -2px 4px rgba(255,224,178,.25);
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    position: relative; padding: 6px;
+  }
+  .store { border-radius: 26px; grid-row: span 2; flex-direction: column; }
+  .store .storeLabel { font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #ffe9b8; }
+  .store .storeCount { font-size: 24px; font-weight: 900; color: #ffd54f; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .pit .seed {
+    width: 11px; height: 11px; border-radius: 50%; margin: 1.5px;
+    background: radial-gradient(circle at 35% 30%, #fff8e1, #ffb300 60%, #e65100);
+    border: 1px solid rgba(93,64,55,.5);
+    box-shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  .pit .count {
+    position: absolute; right: 3px; bottom: 2px;
+    font-size: 11px; font-weight: 900; color: #ffd54f;
+    text-shadow: 0 1px 2px rgba(0,0,0,.7);
+  }
+  .pit.playable { cursor: pointer; box-shadow: inset 0 6px 14px rgba(0,0,0,.65), 0 0 0 3px #ffd54f, 0 0 16px rgba(255,193,7,.75); }
+  .pit.playable:hover { filter: brightness(1.25); }
+  .pit.flash { animation: pitFlash .45s ease; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 14px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes pitFlash { 0% { filter: brightness(1.9); } 100% { filter: brightness(1); } }
+  @media (prefers-reduced-motion: reduce) { .boardWrap { animation: none; } .pit.flash { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🫘 MANCALA</div>
+<div class="status" id="status">Tap one of your glowing pits to sow its seeds!</div>
+<div class="banner" id="banner"></div>
+
+<div class="boardWrap">
+  <div class="rowLabel">🔴 CPU</div>
+  <div class="boardGrid" id="boardGrid"></div>
+  <div class="rowLabel">🔵 YOU</div>
+</div>
+
+<div class="hud">
+  <div class="pill gold" id="youPill">🔵 Store 0</div>
+  <div class="pill" id="cpuPill">🔴 Store 0</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="newBtn">🔄 NEW GAME</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndSeed() { beep(900 + Math.random() * 300, 0.04, "triangle", 0.09); }
+function sndCapture() { beep(500, 0.12, "sine", 0.2, 1000); }
+function sndExtra() { beep(1047, 0.12, "triangle", 0.2); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+function sndLose() { beep(330, 0.3, "sawtooth", 0.14, 165); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+// Board indices: 0-5 your pits, 6 your store, 7-12 CPU pits, 13 CPU store.
+var boardGrid = document.getElementById("boardGrid");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var youPill = document.getElementById("youPill");
+var cpuPill = document.getElementById("cpuPill");
+
+var B = [];
+var turn = 1; // 1 you, 2 cpu
+var busy = false, over = false;
+var pitEls = {};
+
+function storeOf(who) { return who === 1 ? 6 : 13; }
+function pitsOf(who) { return who === 1 ? [0,1,2,3,4,5] : [7,8,9,10,11,12]; }
+function oppStoreOf(who) { return who === 1 ? 13 : 6; }
+function opposite(i) { return 12 - i; }
+
+function sow(bd, who, pit) {
+  // Returns {board, last, captured}
+  var b = bd.slice();
+  var seeds = b[pit];
+  b[pit] = 0;
+  var idx = pit;
+  var path = [];
+  while (seeds > 0) {
+    idx = (idx + 1) % 14;
+    if (idx === oppStoreOf(who)) continue;
+    b[idx]++;
+    path.push(idx);
+    seeds--;
+  }
+  var captured = 0;
+  var mine = pitsOf(who).indexOf(idx) !== -1;
+  if (mine && b[idx] === 1 && b[opposite(idx)] > 0) {
+    captured = b[opposite(idx)] + 1;
+    b[storeOf(who)] += captured;
+    b[idx] = 0;
+    b[opposite(idx)] = 0;
+  }
+  return { board: b, last: idx, captured: captured, path: path };
+}
+function sideEmpty(bd, who) {
+  return pitsOf(who).every(function (i) { return bd[i] === 0; });
+}
+function finishIfDone() {
+  if (!sideEmpty(B, 1) && !sideEmpty(B, 2)) return false;
+  // Sweep remaining seeds to their owners' stores
+  [1, 2].forEach(function (who) {
+    pitsOf(who).forEach(function (i) {
+      B[storeOf(who)] += B[i];
+      B[i] = 0;
+    });
+  });
+  over = true;
+  render();
+  updateHud();
+  if (B[6] > B[13]) {
+    statusEl.textContent = "🎉 You win " + B[6] + "–" + B[13] + "!";
+    showBanner("🫘 YOU WIN!");
+    sndWin();
+    confettiRain(140);
+  } else if (B[13] > B[6]) {
+    statusEl.textContent = "😖 CPU wins " + B[13] + "–" + B[6] + ". Rematch?";
+    showBanner("CPU WINS");
+    sndLose();
+  } else {
+    statusEl.textContent = "🤝 A tie, " + B[6] + "–" + B[13] + "!";
+    showBanner("TIE!");
+    sndWin();
+  }
+  setTimeout(hideBanner, 2800);
+  return true;
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function updateHud() {
+  youPill.textContent = "🔵 Store " + B[6];
+  cpuPill.textContent = "🔴 Store " + B[13];
+}
+function render(flashIdx) {
+  boardGrid.innerHTML = "";
+  pitEls = {};
+  // CPU store (left, spans 2 rows)
+  var cs = document.createElement("div");
+  cs.className = "store";
+  cs.innerHTML = '<div class="storeLabel">CPU</div><div class="storeCount">' + B[13] + "</div>";
+  boardGrid.appendChild(cs);
+  // CPU pits top row: display 12..7 left->right so sowing flows correctly
+  [12, 11, 10, 9, 8, 7].forEach(function (i) {
+    boardGrid.appendChild(makePit(i, flashIdx));
+  });
+  // Your store (right, spans 2 rows)
+  var ys = document.createElement("div");
+  ys.className = "store";
+  ys.innerHTML = '<div class="storeLabel">YOU</div><div class="storeCount">' + B[6] + "</div>";
+  boardGrid.appendChild(ys);
+  // Your pits bottom row: 0..5 left->right
+  [0, 1, 2, 3, 4, 5].forEach(function (i) {
+    boardGrid.appendChild(makePit(i, flashIdx));
+  });
+}
+function makePit(i, flashIdx) {
+  var el = document.createElement("div");
+  el.className = "pit" + (flashIdx === i ? " flash" : "");
+  var n = B[i];
+  var shown = Math.min(n, 12);
+  for (var s = 0; s < shown; s++) {
+    var seed = document.createElement("div");
+    seed.className = "seed";
+    el.appendChild(seed);
+  }
+  var cnt = document.createElement("div");
+  cnt.className = "count";
+  cnt.textContent = n;
+  el.appendChild(cnt);
+  if (turn === 1 && !busy && !over && i < 6 && n > 0) {
+    el.classList.add("playable");
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      playerMove(i);
+    });
+  }
+  pitEls[i] = el;
+  return el;
+}
+function animateSow(who, pit, done) {
+  // Animate seeds dropping one by one
+  var result = sow(B, who, pit);
+  var seeds = B[pit];
+  var steps = [];
+  var idx = pit;
+  var s = seeds;
+  while (s > 0) {
+    idx = (idx + 1) % 14;
+    if (idx === oppStoreOf(who)) continue;
+    steps.push(idx);
+    s--;
+  }
+  var temp = B.slice();
+  temp[pit] = 0;
+  B = temp;
+  render(pit);
+  var k = 0;
+  var iv = setInterval(function () {
+    if (k >= steps.length) {
+      clearInterval(iv);
+      B = result.board;
+      render(result.last);
+      if (result.captured) sndCapture();
+      done(result);
+      return;
+    }
+    B[steps[k]]++;
+    sndSeed();
+    render(steps[k]);
+    k++;
+  }, 170);
+}
+function playerMove(pit) {
+  ensureAudio();
+  if (busy || over || turn !== 1 || B[pit] === 0) return;
+  busy = true;
+  animateSow(1, pit, function (result) {
+    updateHud();
+    if (result.captured) statusEl.textContent = "💥 Capture! +" + result.captured + " seeds to your store!";
+    if (finishIfDone()) { busy = false; return; }
+    if (result.last === 6) {
+      statusEl.textContent = "✨ Last seed in your store — go again!";
+      sndExtra();
+      busy = false;
+      render();
+    } else {
+      turn = 2;
+      statusEl.textContent = "🔴 CPU's turn…";
+      render();
+      setTimeout(cpuTurn, 650);
+    }
+  });
+}
+function cpuChoose() {
+  var best = null, bestScore = -1e9;
+  pitsOf(2).forEach(function (pit) {
+    if (B[pit] === 0) return;
+    var r = sow(B, 2, pit);
+    var sc = r.board[13] * 3 + r.captured * 2;
+    if (r.last === 13) sc += 8; // extra turn
+    // Avoid giving away big captures: penalize leaving seeds opposite empty player pits
+    sc += Math.random() * 0.5;
+    if (sc > bestScore) { bestScore = sc; best = pit; }
+  });
+  return best;
+}
+function cpuTurn() {
+  if (over) return;
+  var pit = cpuChoose();
+  if (pit === null) { finishIfDone(); return; }
+  animateSow(2, pit, function (result) {
+    updateHud();
+    if (result.captured) statusEl.textContent = "💥 CPU captured " + result.captured + " seeds!";
+    if (finishIfDone()) { busy = false; return; }
+    if (result.last === 13) {
+      statusEl.textContent = "🔴 CPU landed in its store — it goes again…";
+      sndExtra();
+      setTimeout(cpuTurn, 700);
+    } else {
+      turn = 1;
+      busy = false;
+      statusEl.textContent = "Your turn! 🔵 Tap a glowing pit.";
+      render();
+    }
+  });
+}
+function newGame() {
+  ensureAudio();
+  B = [4,4,4,4,4,4,0, 4,4,4,4,4,4,0];
+  turn = 1;
+  busy = false;
+  over = false;
+  hideBanner();
+  statusEl.textContent = "Tap one of your glowing pits to sow its seeds!";
+  updateHud();
+  render();
+  beep(660, 0.1, "triangle", 0.16);
+}
+document.getElementById("newBtn").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>
