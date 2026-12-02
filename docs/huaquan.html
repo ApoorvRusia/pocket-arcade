@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Hua Quan — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 24px;
+    font-size: 15px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px;
+  }
+  .arena {
+    position: relative; z-index: 3; margin-top: 10px;
+    width: min(92vw, 440px);
+    border-radius: 18px; padding: 18px 14px;
+    background: linear-gradient(180deg, rgba(183,28,28,.92), rgba(120,16,16,.95));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .fighter { display: flex; align-items: center; gap: 14px; width: 100%; justify-content: center; }
+  .fName { font-size: 14px; font-weight: 900; letter-spacing: .05em; width: 64px; text-align: right; color: #ffe9b8; }
+  .hand {
+    font-size: 52px; line-height: 1; width: 76px; height: 76px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff8e1, #ffe082 55%, #ffb300);
+    border: 3px solid rgba(255,255,255,.9);
+    box-shadow: 0 10px 24px rgba(0,0,0,.4), inset 0 -6px 14px rgba(245,124,0,.45);
+    transition: transform .18s cubic-bezier(.3,1.7,.5,1);
+  }
+  .hand.pump { animation: pump .32s ease-in-out 3; }
+  .hand.reveal { transform: scale(1.18); }
+  .fCall {
+    font-size: 15px; font-weight: 900; min-width: 92px; text-align: left;
+    color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5);
+  }
+  .fCall .num { font-size: 22px; color: #ffd54f; }
+  .vs {
+    font-size: 15px; font-weight: 900; letter-spacing: .1em; color: #ffd54f;
+    text-shadow: 0 2px 0 rgba(0,0,0,.35);
+    padding: 2px 14px; border-radius: 999px;
+    background: rgba(0,0,0,.28);
+    border: 2px solid rgba(255,213,79,.7);
+  }
+  .totalRow { font-size: 16px; font-weight: 900; color: #fff; min-height: 24px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .totalRow .num { font-size: 24px; color: #ffd54f; }
+  .pickLabel {
+    position: relative; z-index: 4; margin-top: 14px;
+    font-size: 13px; font-weight: 900; letter-spacing: .08em; color: #ffe9b8;
+    text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  }
+  .pickRow { position: relative; z-index: 4; margin-top: 6px; display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; padding: 0 12px; max-width: 460px; }
+  .pick {
+    font-family: inherit; font-size: 17px; font-weight: 900; color: #fff;
+    min-width: 46px; padding: 9px 0; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    border: 2.5px solid rgba(255,255,255,.7);
+    box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.25);
+    transition: transform .14s cubic-bezier(.3,1.7,.5,1), filter .14s ease;
+  }
+  .pick:hover { filter: brightness(1.2); }
+  .pick:active { transform: scale(.9); }
+  .pick.sel { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; transform: scale(1.12); border-color: #fff; }
+  .hud {
+    position: relative; z-index: 4; margin-top: 14px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14.5px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    min-width: 104px; text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.16); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 16px; font-weight: 900; letter-spacing: .04em;
+    color: #4e2600; cursor: pointer;
+    padding: 12px 30px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .gBtn:disabled { filter: grayscale(.5) brightness(.8); cursor: default; }
+  .gBtn.alt { background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); font-size: 15px; padding: 11px 22px; }
+  .banner {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes pump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @media (prefers-reduced-motion: reduce) { .arena { animation: none; } .hand.pump { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🖐️ HUA QUAN</div>
+<div class="status" id="status">Pick your fingers + call the TOTAL of both hands. First to 5 wins!</div>
+<div class="banner" id="banner"></div>
+
+<div class="arena">
+  <div class="fighter">
+    <div class="fName">CPU</div>
+    <div class="hand" id="cpuHand">✊</div>
+    <div class="fCall" id="cpuCall">calls <span class="num">?</span></div>
+  </div>
+  <div class="vs">VS</div>
+  <div class="fighter">
+    <div class="fName">YOU</div>
+    <div class="hand" id="youHand">✊</div>
+    <div class="fCall" id="youCall">calls <span class="num">?</span></div>
+  </div>
+  <div class="totalRow" id="totalRow"></div>
+</div>
+
+<div class="pickLabel">🖐️ YOUR FINGERS</div>
+<div class="pickRow" id="fingerRow"></div>
+<div class="pickLabel">📣 YOUR CALL (TOTAL)</div>
+<div class="pickRow" id="callRow"></div>
+
+<div class="hud">
+  <div class="pill gold" id="youPill">You 0</div>
+  <div class="pill" id="cpuPill">CPU 0</div>
+  <div class="pill" id="roundPill">Round 1</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="throwBtn">🖐️ THROW!</button>
+  <button class="gBtn alt" id="newBtn">🔄 NEW MATCH</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndPick() { beep(700, 0.05, "triangle", 0.13); }
+function sndPump() { beep(300, 0.07, "square", 0.12, 380); }
+function sndReveal() { beep(880, 0.12, "sine", 0.2, 1175); }
+function sndScore() { beep(1047, 0.14, "triangle", 0.22); setTimeout(function () { beep(1319, 0.16, "triangle", 0.2); }, 80); }
+function sndLose() { beep(330, 0.25, "sawtooth", 0.14, 200); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+var HANDS = ["✊", "☝️", "✌️", "🤟", "🖖", "🖐️"];
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var cpuHand = document.getElementById("cpuHand");
+var youHand = document.getElementById("youHand");
+var cpuCall = document.getElementById("cpuCall");
+var youCall = document.getElementById("youCall");
+var totalRow = document.getElementById("totalRow");
+var youPill = document.getElementById("youPill");
+var cpuPill = document.getElementById("cpuPill");
+var roundPill = document.getElementById("roundPill");
+var throwBtn = document.getElementById("throwBtn");
+
+var myFingers = 2, myCall = 5;
+var youScore = 0, cpuScore = 0, round = 1;
+var busy = false, over = false;
+
+function buildPickers() {
+  var fr = document.getElementById("fingerRow");
+  var cr = document.getElementById("callRow");
+  fr.innerHTML = ""; cr.innerHTML = "";
+  for (var i = 0; i <= 5; i++) {
+    (function (n) {
+      var b = document.createElement("button");
+      b.className = "pick" + (n === myFingers ? " sel" : "");
+      b.textContent = HANDS[n] + " " + n;
+      b.addEventListener("click", function () {
+        ensureAudio();
+        if (busy || over) return;
+        myFingers = n;
+        sndPick();
+        buildPickers();
+      });
+      fr.appendChild(b);
+    })(i);
+  }
+  for (var j = 0; j <= 10; j++) {
+    (function (n) {
+      var b = document.createElement("button");
+      b.className = "pick" + (n === myCall ? " sel" : "");
+      b.textContent = n;
+      b.addEventListener("click", function () {
+        ensureAudio();
+        if (busy || over) return;
+        myCall = n;
+        sndPick();
+        buildPickers();
+      });
+      cr.appendChild(b);
+    })(j);
+  }
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function updateHud() {
+  youPill.textContent = "You " + youScore;
+  cpuPill.textContent = "CPU " + cpuScore;
+  roundPill.textContent = "Round " + round;
+}
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+
+function doThrow() {
+  ensureAudio();
+  if (busy || over) return;
+  busy = true;
+  throwBtn.disabled = true;
+  var cpuFingers = Math.floor(Math.random() * 6);
+  // CPU call: its own fingers + a guess of player's (0-5), biased to middle
+  var cpuGuess = Math.max(0, Math.min(5, Math.round(2.5 + (Math.random() - 0.5) * 3)));
+  var cpuCalled = cpuFingers + cpuGuess;
+  youHand.textContent = "✊";
+  cpuHand.textContent = "✊";
+  youHand.classList.remove("reveal");
+  cpuHand.classList.remove("reveal");
+  youHand.classList.add("pump");
+  cpuHand.classList.add("pump");
+  youCall.innerHTML = 'calls <span class="num">?</span>';
+  cpuCall.innerHTML = 'calls <span class="num">?</span>';
+  totalRow.textContent = "";
+  statusEl.textContent = "🖐️ Hua… Quan… THROW!";
+  sndPump();
+  setTimeout(sndPump, 320);
+  setTimeout(sndPump, 640);
+  setTimeout(function () {
+    youHand.classList.remove("pump");
+    cpuHand.classList.remove("pump");
+    youHand.textContent = HANDS[myFingers];
+    cpuHand.textContent = HANDS[cpuFingers];
+    youHand.classList.add("reveal");
+    cpuHand.classList.add("reveal");
+    youCall.innerHTML = 'calls <span class="num">' + myCall + "</span>";
+    cpuCall.innerHTML = 'calls <span class="num">' + cpuCalled + "</span>";
+    var total = myFingers + cpuFingers;
+    totalRow.innerHTML = "Total = <span class=\"num\">" + total + "</span>";
+    sndReveal();
+    var youHit = myCall === total;
+    var cpuHit = cpuCalled === total;
+    setTimeout(function () {
+      if (youHit && !cpuHit) {
+        youScore++;
+        popPill(youPill);
+        statusEl.textContent = "🎯 You called it! +1 point.";
+        sndScore();
+      } else if (cpuHit && !youHit) {
+        cpuScore++;
+        popPill(cpuPill);
+        statusEl.textContent = "😖 CPU called it! CPU +1.";
+        sndLose();
+      } else if (youHit && cpuHit) {
+        statusEl.textContent = "🤝 Both called it — no points!";
+        sndReveal();
+      } else {
+        statusEl.textContent = "💨 Nobody called " + total + ". Again!";
+        beep(440, 0.1, "triangle", 0.13);
+      }
+      updateHud();
+      if (youScore >= 5 || cpuScore >= 5) {
+        over = true;
+        if (youScore >= 5) {
+          statusEl.textContent = "🏆 You win the match " + youScore + "–" + cpuScore + "!";
+          showBanner("🖐️ YOU WIN!");
+          sndWin();
+          confettiRain(140);
+        } else {
+          statusEl.textContent = "😖 CPU wins the match " + cpuScore + "–" + youScore + ". Rematch?";
+          showBanner("CPU WINS");
+          sndLose();
+        }
+        setTimeout(hideBanner, 2600);
+      } else {
+        round++;
+        updateHud();
+      }
+      busy = false;
+      throwBtn.disabled = over;
+    }, 650);
+  }, 1000);
+}
+function newMatch() {
+  ensureAudio();
+  youScore = 0; cpuScore = 0; round = 1;
+  busy = false; over = false;
+  throwBtn.disabled = false;
+  hideBanner();
+  youHand.textContent = "✊";
+  cpuHand.textContent = "✊";
+  youHand.classList.remove("reveal");
+  cpuHand.classList.remove("reveal");
+  youCall.innerHTML = 'calls <span class="num">?</span>';
+  cpuCall.innerHTML = 'calls <span class="num">?</span>';
+  totalRow.textContent = "";
+  statusEl.textContent = "Pick your fingers + call the TOTAL of both hands. First to 5 wins!";
+  updateHud();
+  beep(660, 0.1, "triangle", 0.16);
+}
+throwBtn.addEventListener("click", doThrow);
+document.getElementById("newBtn").addEventListener("click", newMatch);
+buildPickers();
+updateHud();
+</script>
+</body>
+</html>
