@@ -212,7 +212,7 @@
   <p class="tagline" style="margin-top:6px">New to a game? Every game has a <b>❓ button</b> in the top corner — tap it for how to play.</p>
 
   <div class="filters">
-    <div class="frow"><div class="flab">Country</div><div class="chips" id="countryChips"></div></div>
+    <div class="frow"><div class="flab">Origin</div><div class="chips" id="countryChips"></div></div>
     <div class="frow"><div class="flab">Category</div><div class="chips" id="catChips"></div></div>
     <div class="frow"><div class="flab">Players</div><div class="chips" id="playerChips"></div></div>
     <button class="clear" id="clearFilters" type="button">✕ Clear all filters</button>
@@ -229,7 +229,7 @@
 "use strict";
 // Game registry — flip `live` to true as each game ships.
 var COUNTRIES = [
-  { id:"arcade", label:"🎮 Classics" },
+  { id:"arcade", label:"🎮 Arcade Classics" },
   { id:"india", label:"🇮🇳 India" },
   { id:"china", label:"🇨🇳 China" },
   { id:"japan", label:"🇯🇵 Japan" },
@@ -253,7 +253,7 @@ var PLAYERS = [
   { id:"2p", label:"👥 2 Players" }
 ];
 var COUNTRY_FLAG = { arcade:"🎮", india:"🇮🇳", china:"🇨🇳", japan:"🇯🇵", korea:"🇰🇷", africa:"🦁", mideast:"🏺", europe:"🇪🇺", americas:"🌎" };
-var COUNTRY_NAME = { arcade:"Classics", india:"India", china:"China", japan:"Japan", korea:"Korea", africa:"Africa", mideast:"Middle East", europe:"Europe", americas:"Americas" };
+var COUNTRY_NAME = { arcade:"Arcade Classics", india:"India", china:"China", japan:"Japan", korea:"Korea", africa:"Africa", mideast:"Middle East", europe:"Europe", americas:"Americas" };
 var CAT_NAME = { tap:"Tap & Reaction", brain:"Brain & Puzzle", board:"Board", chance:"Dice & Chance", arcade:"Arcade", cards:"Cards" };
 var PLAYER_NAME = { solo:"Solo", cpu:"vs CPU", "2p":"2 Players" };
 
