@@ -22,7 +22,7 @@
   #bg { position: fixed; inset: 0; z-index: 0; }
   .wrap {
     position: relative; z-index: 1;
-    width: 100%; max-width: 760px;
+    width: 100%; max-width: 820px;
     padding: 28px 18px 44px;
     display: flex; flex-direction: column; align-items: center;
   }
@@ -52,17 +52,43 @@
     font-size: 16px; line-height: 1.5; color: #f3e3c8;
     animation: fadeDown .7s ease .22s both;
   }
-  .section {
-    width: 100%; margin-top: 34px;
-    animation: fadeDown .7s ease both;
+  .filters {
+    width: 100%; margin-top: 26px;
+    display: flex; flex-direction: column; gap: 10px;
+    animation: fadeDown .7s ease .3s both;
   }
-  .section h3 {
-    font-size: 13px; font-weight: 900; letter-spacing: .3em; text-transform: uppercase;
-    color: #ffd54f; text-align: center; margin-bottom: 16px;
-    text-shadow: 0 2px 10px rgba(255,160,0,.35);
+  .frow { display: flex; align-items: center; gap: 8px; }
+  .frow .flab {
+    flex: 0 0 74px; font-size: 11px; font-weight: 900; letter-spacing: .14em;
+    text-transform: uppercase; color: #ffd54f; text-align: right;
+    text-shadow: 0 1px 4px rgba(0,0,0,.5);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; flex: 1 1 auto; }
+  .chip {
+    font-family: inherit; cursor: pointer;
+    font-size: 12.5px; font-weight: 800; color: #fff8eb;
+    padding: 7px 13px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(120,85,50,.85), rgba(84,56,28,.85));
+    border: 2px solid rgba(255,255,255,.45);
+    box-shadow: 0 5px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease, background .16s ease, border-color .16s ease;
+  }
+  .chip:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .chip:active { transform: scale(.93); }
+  .chip.on {
+    background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00);
+    border-color: #fff; color: #4e2600;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+    box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 18px rgba(255,193,7,.45), inset 0 2px 0 rgba(255,255,255,.6);
+  }
+  .count {
+    margin-top: 14px; font-size: 13px; font-weight: 800; letter-spacing: .06em;
+    color: #ffe9b8; text-shadow: 0 1px 3px rgba(0,0,0,.5);
+    animation: fadeDown .7s ease .38s both;
   }
   .cards {
-    width: 100%;
+    width: 100%; margin-top: 16px;
     display: grid; grid-template-columns: 1fr; gap: 16px;
   }
   @media (min-width: 640px) { .cards { grid-template-columns: 1fr 1fr; } }
@@ -75,7 +101,7 @@
     border: 3px solid rgba(255,255,255,.85);
     box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -8px 18px rgba(0,0,0,.22);
     transition: transform .18s cubic-bezier(.3,1.5,.5,1), box-shadow .18s ease, filter .18s ease;
-    animation: cardIn .7s cubic-bezier(.2,1.45,.4,1) both;
+    animation: cardIn .6s cubic-bezier(.2,1.45,.4,1) both;
     overflow: hidden;
   }
   .card::after {
@@ -88,6 +114,7 @@
   a.card:active { transform: scale(.96); filter: brightness(.97); }
   .card.soon { filter: saturate(.4) brightness(.8); cursor: default; }
   .card.soon .icon { animation: none; }
+  .card.hidden { display: none; }
   .icon {
     flex: 0 0 auto;
     width: 66px; height: 66px;
@@ -107,6 +134,16 @@
   .card p {
     margin-top: 4px; font-size: 13px; line-height: 1.42; color: rgba(255,255,255,.95);
     text-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  .card .meta {
+    margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px;
+  }
+  .card .meta span {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+    color: #fff; background: rgba(21,50,110,.75);
+    border: 1.5px solid rgba(255,255,255,.55);
+    border-radius: 999px; padding: 3px 8px;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
   }
   .play {
     flex: 0 0 auto;
@@ -128,6 +165,14 @@
     transform: rotate(3deg);
     white-space: nowrap;
   }
+  .empty {
+    display: none; width: 100%; margin-top: 8px; text-align: center;
+    padding: 34px 20px; border-radius: 24px;
+    background: rgba(30,18,10,.55);
+    border: 2px dashed rgba(255,213,79,.5);
+    color: #ffe9b8; font-size: 16px; font-weight: 700; line-height: 1.6;
+  }
+  .empty.show { display: block; animation: fadeDown .4s ease both; }
   .foot {
     margin-top: 38px; text-align: center;
     font-size: 13px; line-height: 1.6; color: #cbb28f;
@@ -136,11 +181,11 @@
   .foot b { color: #ffe9b8; }
   @keyframes titlePop { from { opacity:0; transform: scale(.7) translateY(14px); } to { opacity:1; transform: scale(1) translateY(0); } }
   @keyframes fadeDown { from { opacity:0; transform: translateY(-10px); } to { opacity:1; transform: translateY(0); } }
-  @keyframes cardIn { from { opacity:0; transform: translateY(40px) scale(.92); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes cardIn { from { opacity:0; transform: translateY(36px) scale(.92); } to { opacity:1; transform: translateY(0) scale(1); } }
   @keyframes iconBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) {
-    .badge, h1, .tagline, .card, .foot, .icon, .section { animation: none !important; }
-    .card { transition: none; }
+    .badge, h1, .tagline, .card, .foot, .icon, .filters, .count { animation: none !important; }
+    .card, .chip { transition: none; }
   }
 </style>
 </head>
@@ -149,124 +194,298 @@
 <div class="wrap">
   <div class="badge">Pocket Arcade</div>
   <h1>PLAY<br>ANYWHERE</h1>
-  <p class="tagline">Little arcade games, right in your browser.<br>No install. No ads. Just tap and play.</p>
-  <div id="sections"></div>
+  <p class="tagline">Little arcade games from around the world, right in your browser.<br>No install. No ads. Just tap and play.</p>
+
+  <div class="filters">
+    <div class="frow"><div class="flab">Country</div><div class="chips" id="countryChips"></div></div>
+    <div class="frow"><div class="flab">Category</div><div class="chips" id="catChips"></div></div>
+    <div class="frow"><div class="flab">Players</div><div class="chips" id="playerChips"></div></div>
+  </div>
+  <div class="count" id="count"></div>
+
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="empty">🕹️ No games match those filters yet.<br>Try a different combination!</div>
+
   <p class="foot">Built as static pages — works on any phone or desktop.<br><b>Tip:</b> add this page to your home screen for an app-like icon.</p>
 </div>
 
 <script>
 "use strict";
 // Game registry — flip `live` to true as each game ships.
-var SECTIONS = [
-  { name: "⭐ Flagships", games: [
-    { id:"dice", icon:"🎲", name:"Dice", live:true,
-      hook:"A real 3D dice throw — tap anywhere and watch them tumble, bounce and settle. Doubles get confetti.",
-      grad:"linear-gradient(180deg,#ffe082,#ffb300 52%,#f57c00)" },
-    { id:"rps", icon:"✊", name:"Rock Paper Scissors", live:true,
-      hook:"Championship rounds on the wooden table — pump, reveal, winner glows. Beat the opponent.",
-      grad:"linear-gradient(180deg,#64b5f6,#2196f3 52%,#1565c0)" },
-    { id:"coin", icon:"🪙", name:"Coin Flip", live:true,
-      hook:"A glossy 3D coin that spins, arcs and lands heads or tails. Streak counter included.",
-      grad:"linear-gradient(180deg,#ba68c8,#9c27b0 52%,#6a1b9a)" },
-    { id:"memory", icon:"🃏", name:"Memory Match", live:true,
-      hook:"Flip the cards, find the pairs, beat your best time. Easy to learn, hard to put down.",
-      grad:"linear-gradient(180deg,#4db6ac,#009688 52%,#00695c)" }
-  ]},
-  { name: "⚡ Quick Tap", games: [
-    { id:"whack", icon:"🔨", name:"Whack-a-Mole", live:true,
-      hook:"Bonk the moles before they duck back down. 30 seconds, how many can you get?",
-      grad:"linear-gradient(180deg,#aed581,#7cb342 52%,#558b2f)" },
-    { id:"balloon", icon:"🎈", name:"Balloon Pop", live:false,
-      hook:"Balloons float up — pop as many as you can before they escape. Golden ones are worth 5!",
-      grad:"linear-gradient(180deg,#f48fb1,#ec407a 52%,#ad1457)" },
-    { id:"fruit", icon:"🍎", name:"Fruit Catch", live:false,
-      hook:"Slide the basket, catch the falling fruit, dodge the bombs. Three misses and it's over.",
-      grad:"linear-gradient(180deg,#ffb74d,#fb8c00 52%,#e65100)" },
-    { id:"reaction", icon:"⏱️", name:"Reaction Timer", live:false,
-      hook:"Wait for green… then tap as fast as you can. How many milliseconds are you?",
-      grad:"linear-gradient(180deg,#4fc3f7,#039be5 52%,#01579b)" }
-  ]},
-  { name: "🧠 Brain & Skill", games: [
-    { id:"simon", icon:"🔴", name:"Simon", live:false,
-      hook:"Watch the pattern, repeat it back. Each round adds one more. How far can you go?",
-      grad:"linear-gradient(180deg,#9575cd,#673ab7 52%,#4527a0)" },
-    { id:"guess", icon:"🔢", name:"Guess the Number", live:false,
-      hook:"I'm thinking of a number 1–100. The thermometer shows how hot or cold you are.",
-      grad:"linear-gradient(180deg,#81d4fa,#29b6f6 52%,#0277bd)" },
-    { id:"tictactoe", icon:"⭕", name:"Tic-Tac-Toe", live:false,
-      hook:"You vs a smart CPU that blocks, forks and never blunders. Can you beat it?",
-      grad:"linear-gradient(180deg,#80cbc4,#26a69a 52%,#00695c)" },
-    { id:"colormatch", icon:"🎨", name:"Color Match", live:false,
-      hook:"Tap the INK color, not the word. Sounds easy — your brain will disagree.",
-      grad:"linear-gradient(180deg,#ff8a65,#ff5722 52%,#bf360c)" },
-    { id:"slider", icon:"🧩", name:"Sliding Puzzle", live:false,
-      hook:"Slide the tiles into order 1–8. Fewest moves wins bragging rights.",
-      grad:"linear-gradient(180deg,#a1887f,#795548 52%,#4e342e)" }
-  ]},
-  { name: "🕹️ Classics", games: [
-    { id:"snake", icon:"🐍", name:"Snake", live:false,
-      hook:"Eat, grow, don't bite yourself. Swipe or use arrow keys. The eternal classic.",
-      grad:"linear-gradient(180deg,#81c784,#43a047 52%,#2e7d32)" },
-    { id:"2048", icon:"🔲", name:"2048", live:false,
-      hook:"Slide and merge tiles to reach 2048. One more merge… just one more.",
-      grad:"linear-gradient(180deg,#ffcc80,#ffa726 52%,#ef6c00)" },
-    { id:"breakout", icon:"🧱", name:"Brick Breaker", live:false,
-      hook:"Bounce the ball, smash the bricks, don't let it past your paddle.",
-      grad:"linear-gradient(180deg,#7986cb,#3949ab 52%,#1a237e)" },
-    { id:"stack", icon:"🏗️", name:"Stack Tower", live:false,
-      hook:"Drop each block dead-center or the tower gets thinner. How tall can you build?",
-      grad:"linear-gradient(180deg,#90a4ae,#607d8b 52%,#37474f)" },
-    { id:"slots", icon:"🎰", name:"Slot Machine", live:false,
-      hook:"Pull the lever, spin the reels, chase the jackpot. Three of a kind pays big.",
-      grad:"linear-gradient(180deg,#e57373,#e53935 52%,#b71c1c)" },
-    { id:"wheel", icon:"🎡", name:"Prize Wheel", live:false,
-      hook:"Spin the wheel and let fate decide. Great for picking… anything, really.",
-      grad:"linear-gradient(180deg,#f06292,#d81b60 52%,#880e4f)" }
-  ]}
+var COUNTRIES = [
+  { id:"arcade", label:"🎮 Arcade" },
+  { id:"india", label:"🇮🇳 India" },
+  { id:"china", label:"🇨🇳 China" },
+  { id:"japan", label:"🇯🇵 Japan" },
+  { id:"korea", label:"🇰🇷 Korea" },
+  { id:"africa", label:"🦁 Africa" },
+  { id:"mideast", label:"🏺 Middle East" },
+  { id:"europe", label:"🇪🇺 Europe" },
+  { id:"americas", label:"🌎 Americas" }
+];
+var CATEGORIES = [
+  { id:"tap", label:"⚡ Tap & Reaction" },
+  { id:"brain", label:"🧠 Brain & Puzzle" },
+  { id:"board", label:"♟️ Board" },
+  { id:"chance", label:"🎲 Dice & Chance" },
+  { id:"arcade", label:"🕹️ Arcade" },
+  { id:"cards", label:"🃏 Cards" }
+];
+var PLAYERS = [
+  { id:"solo", label:"🧍 Solo" },
+  { id:"cpu", label:"🤖 vs CPU" },
+  { id:"2p", label:"👥 2 Players" }
+];
+var COUNTRY_FLAG = { arcade:"🎮", india:"🇮🇳", china:"🇨🇳", japan:"🇯🇵", korea:"🇰🇷", africa:"🦁", mideast:"🏺", europe:"🇪🇺", americas:"🌎" };
+var COUNTRY_NAME = { arcade:"Arcade", india:"India", china:"China", japan:"Japan", korea:"Korea", africa:"Africa", mideast:"Middle East", europe:"Europe", americas:"Americas" };
+var CAT_NAME = { tap:"Tap & Reaction", brain:"Brain & Puzzle", board:"Board", chance:"Dice & Chance", arcade:"Arcade", cards:"Cards" };
+var PLAYER_NAME = { solo:"Solo", cpu:"vs CPU", "2p":"2 Players" };
+
+var GAMES = [
+  // Flagships
+  { id:"dice", icon:"🎲", name:"Dice", live:true, country:"arcade", cat:"chance", players:["solo"],
+    hook:"A real 3D dice throw — tap anywhere and watch them tumble, bounce and settle. Doubles get confetti.",
+    grad:"linear-gradient(180deg,#ffe082,#ffb300 52%,#f57c00)" },
+  { id:"rps", icon:"✊", name:"Rock Paper Scissors", live:true, country:"arcade", cat:"tap", players:["cpu"],
+    hook:"Championship rounds on the wooden table — pump, reveal, winner glows. Beat the opponent.",
+    grad:"linear-gradient(180deg,#64b5f6,#2196f3 52%,#1565c0)" },
+  { id:"coin", icon:"🪙", name:"Coin Flip", live:true, country:"arcade", cat:"chance", players:["solo"],
+    hook:"A glossy 3D coin that spins, arcs and lands heads or tails. Streak counter included.",
+    grad:"linear-gradient(180deg,#ba68c8,#9c27b0 52%,#6a1b9a)" },
+  { id:"memory", icon:"🃏", name:"Memory Match", live:true, country:"arcade", cat:"brain", players:["solo"],
+    hook:"Flip the cards, find the pairs, beat your best time. Easy to learn, hard to put down.",
+    grad:"linear-gradient(180deg,#4db6ac,#009688 52%,#00695c)" },
+  // Quick tap
+  { id:"whack", icon:"🔨", name:"Whack-a-Mole", live:true, country:"arcade", cat:"tap", players:["solo"],
+    hook:"Bonk the moles before they duck back down. 30 seconds, how many can you get?",
+    grad:"linear-gradient(180deg,#aed581,#7cb342 52%,#558b2f)" },
+  { id:"balloon", icon:"🎈", name:"Balloon Pop", live:false, country:"arcade", cat:"tap", players:["solo"],
+    hook:"Balloons float up — pop as many as you can before they escape. Golden ones are worth 5!",
+    grad:"linear-gradient(180deg,#f48fb1,#ec407a 52%,#ad1457)" },
+  { id:"fruit", icon:"🍎", name:"Fruit Catch", live:false, country:"arcade", cat:"arcade", players:["solo"],
+    hook:"Slide the basket, catch the falling fruit, dodge the bombs. Three misses and it's over.",
+    grad:"linear-gradient(180deg,#ffb74d,#fb8c00 52%,#e65100)" },
+  { id:"reaction", icon:"⏱️", name:"Reaction Timer", live:false, country:"arcade", cat:"tap", players:["solo"],
+    hook:"Wait for green… then tap as fast as you can. How many milliseconds are you?",
+    grad:"linear-gradient(180deg,#4fc3f7,#039be5 52%,#01579b)" },
+  // Brain & skill
+  { id:"simon", icon:"🔴", name:"Simon", live:false, country:"arcade", cat:"brain", players:["solo"],
+    hook:"Watch the pattern, repeat it back. Each round adds one more. How far can you go?",
+    grad:"linear-gradient(180deg,#9575cd,#673ab7 52%,#4527a0)" },
+  { id:"guess", icon:"🔢", name:"Guess the Number", live:false, country:"arcade", cat:"brain", players:["solo"],
+    hook:"I'm thinking of a number 1–100. The thermometer shows how hot or cold you are.",
+    grad:"linear-gradient(180deg,#81d4fa,#29b6f6 52%,#0277bd)" },
+  { id:"tictactoe", icon:"⭕", name:"Tic-Tac-Toe", live:false, country:"arcade", cat:"board", players:["cpu","2p"],
+    hook:"You vs a smart CPU that blocks, forks and never blunders. Can you beat it?",
+    grad:"linear-gradient(180deg,#80cbc4,#26a69a 52%,#00695c)" },
+  { id:"colormatch", icon:"🎨", name:"Color Match", live:false, country:"arcade", cat:"tap", players:["solo"],
+    hook:"Tap the INK color, not the word. Sounds easy — your brain will disagree.",
+    grad:"linear-gradient(180deg,#ff8a65,#ff5722 52%,#bf360c)" },
+  { id:"slider", icon:"🧩", name:"Sliding Puzzle", live:false, country:"arcade", cat:"brain", players:["solo"],
+    hook:"Slide the tiles into order 1–8. Fewest moves wins bragging rights.",
+    grad:"linear-gradient(180deg,#a1887f,#795548 52%,#4e342e)" },
+  // Classics
+  { id:"snake", icon:"🐍", name:"Snake", live:false, country:"arcade", cat:"arcade", players:["solo"],
+    hook:"Eat, grow, don't bite yourself. Swipe or use arrow keys. The eternal classic.",
+    grad:"linear-gradient(180deg,#81c784,#43a047 52%,#2e7d32)" },
+  { id:"2048", icon:"🔲", name:"2048", live:false, country:"arcade", cat:"brain", players:["solo"],
+    hook:"Slide and merge tiles to reach 2048. One more merge… just one more.",
+    grad:"linear-gradient(180deg,#ffcc80,#ffa726 52%,#ef6c00)" },
+  { id:"breakout", icon:"🧱", name:"Brick Breaker", live:false, country:"arcade", cat:"arcade", players:["solo"],
+    hook:"Bounce the ball, smash the bricks, don't let it past your paddle.",
+    grad:"linear-gradient(180deg,#7986cb,#3949ab 52%,#1a237e)" },
+  { id:"stack", icon:"🏗️", name:"Stack Tower", live:false, country:"arcade", cat:"arcade", players:["solo"],
+    hook:"Drop each block dead-center or the tower gets thinner. How tall can you build?",
+    grad:"linear-gradient(180deg,#90a4ae,#607d8b 52%,#37474f)" },
+  { id:"slots", icon:"🎰", name:"Slot Machine", live:false, country:"arcade", cat:"chance", players:["solo"],
+    hook:"Pull the lever, spin the reels, chase the jackpot. Three of a kind pays big.",
+    grad:"linear-gradient(180deg,#e57373,#e53935 52%,#b71c1c)" },
+  { id:"wheel", icon:"🎡", name:"Prize Wheel", live:false, country:"arcade", cat:"chance", players:["solo"],
+    hook:"Spin the wheel and let fate decide. Great for picking… anything, really.",
+    grad:"linear-gradient(180deg,#f06292,#d81b60 52%,#880e4f)" },
+  // Indian games
+  { id:"snakes", icon:"🐍", name:"Snakes & Ladders", live:false, country:"india", cat:"board", players:["cpu","2p"],
+    hook:"Race to 100 — climb the ladders, dodge the snakes. The childhood classic.",
+    grad:"linear-gradient(180deg,#ffb74d,#ff9800 52%,#e65100)" },
+  { id:"ludo", icon:"🎲", name:"Ludo", live:false, country:"india", cat:"board", players:["cpu"],
+    hook:"Race your tokens home, capture your rival's on the way. Sixes roll again!",
+    grad:"linear-gradient(180deg,#e57373,#ef5350 52%,#c62828)" },
+  { id:"carrom", icon:"⚪", name:"Carrom", live:false, country:"india", cat:"arcade", players:["solo"],
+    hook:"Flick the striker, pocket the coins — and don't forget the red queen.",
+    grad:"linear-gradient(180deg,#d7ccc8,#a1887f 52%,#6d4c41)" },
+  { id:"tambola", icon:"🎟️", name:"Tambola", live:false, country:"india", cat:"chance", players:["solo"],
+    hook:"Housie! Numbers are called, you mark your ticket. First line or full house wins.",
+    grad:"linear-gradient(180deg,#fff176,#fdd835 52%,#f9a825)" },
+  { id:"chidiya", icon:"🐦", name:"Chidiya Udd", live:false, country:"india", cat:"tap", players:["solo"],
+    hook:"Tap ONLY when the named thing can fly. Aeroplane? Yes. Elephant? Absolutely not.",
+    grad:"linear-gradient(180deg,#81d4fa,#4fc3f7 52%,#0288d1)" },
+  { id:"raja", icon:"👑", name:"Raja Mantri Chor Sipahi", live:false, country:"india", cat:"cards", players:["cpu"],
+    hook:"Four cards, one thief. The Sipahi must find the Chor — guess right to score.",
+    grad:"linear-gradient(180deg,#ce93d8,#ab47bc 52%,#6a1b9a)" },
+  { id:"lagori", icon:"🪨", name:"Lagori (Seven Stones)", live:false, country:"india", cat:"arcade", players:["solo"],
+    hook:"Knock the stone stack down, then rebuild it before the timer runs out.",
+    grad:"linear-gradient(180deg,#bcaaa4,#8d6e63 52%,#5d4037)" },
+  // Chinese games
+  { id:"mahjong", icon:"🀄", name:"Mahjong Solitaire", live:false, country:"china", cat:"brain", players:["solo"],
+    hook:"Match free tile pairs and clear the board. Zen, but make it a puzzle.",
+    grad:"linear-gradient(180deg,#a5d6a7,#66bb6a 52%,#388e3c)" },
+  { id:"tangram", icon:"🔷", name:"Tangram", live:false, country:"china", cat:"brain", players:["solo"],
+    hook:"Seven pieces, endless silhouettes. Drag and rotate them into the target shape.",
+    grad:"linear-gradient(180deg,#90caf9,#42a5f5 52%,#1565c0)" },
+  { id:"checkers", icon:"⭐", name:"Chinese Checkers", live:false, country:"china", cat:"board", players:["cpu"],
+    hook:"Hop your marbles across the star board to the other side. Chain jumps win races.",
+    grad:"linear-gradient(180deg,#ffcc80,#ffb74d 52%,#ef6c00)" },
+  { id:"huaquan", icon:"🖐️", name:"Hua Quan", live:false, country:"china", cat:"chance", players:["cpu"],
+    hook:"Throw fingers and shout the total. Guess right, win the round. Mind games!",
+    grad:"linear-gradient(180deg,#ef9a9a,#ef5350 52%,#b71c1c)" },
+  { id:"jianzi", icon:"🪶", name:"Jianzi", live:false, country:"china", cat:"tap", players:["solo"],
+    hook:"Keep the shuttlecock in the air — tap to kick it back up. Don't let it drop!",
+    grad:"linear-gradient(180deg,#c5e1a5,#9ccc65 52%,#689f38)" },
+  // World games
+  { id:"pachinko", icon:"🔮", name:"Pachinko", live:false, country:"japan", cat:"arcade", players:["solo"],
+    hook:"Drop the ball through the pins and watch it bounce into a scoring slot.",
+    grad:"linear-gradient(180deg,#f48fb1,#ec407a 52%,#ad1457)" },
+  { id:"karuta", icon:"🎴", name:"Karuta", live:false, country:"japan", cat:"cards", players:["solo"],
+    hook:"Read the clue, slap the matching card before time runs out. Fast eyes win.",
+    grad:"linear-gradient(180deg,#ffab91,#ff7043 52%,#d84315)" },
+  { id:"kendama", icon:"🔴", name:"Kendama", live:false, country:"japan", cat:"arcade", players:["solo"],
+    hook:"Swing the ball and land it on the spike or in a cup. Timing is everything.",
+    grad:"linear-gradient(180deg,#ef9a9a,#e57373 52%,#c62828)" },
+  { id:"yut", icon:"🥢", name:"Yut Nori", live:false, country:"korea", cat:"board", players:["cpu"],
+    hook:"Throw the four sticks, race your tokens around the board and home.",
+    grad:"linear-gradient(180deg,#ffe082,#ffd54f 52%,#ff8f00)" },
+  { id:"tuho", icon:"🏹", name:"Tuho", live:false, country:"korea", cat:"arcade", players:["solo"],
+    hook:"Toss the arrows into the pot. Aim, arc, and stick the landing.",
+    grad:"linear-gradient(180deg,#b0bec5,#90a4ae 52%,#546e7a)" },
+  { id:"mancala", icon:"🫘", name:"Mancala", live:false, country:"africa", cat:"board", players:["cpu"],
+    hook:"Sow the seeds around the pits, capture your opponent's. Ancient strategy, pure and simple.",
+    grad:"linear-gradient(180deg,#ffcc80,#ffa726 52%,#e65100)" },
+  { id:"achi", icon:"⭕", name:"Achi", live:false, country:"africa", cat:"board", players:["cpu"],
+    hook:"Place three pieces, then slide them into a line. Ghana's pocket-sized duel.",
+    grad:"linear-gradient(180deg,#a5d6a7,#81c784 52%,#43a047)" },
+  { id:"backgammon", icon:"🎲", name:"Backgammon", live:false, country:"mideast", cat:"board", players:["cpu"],
+    hook:"Race your checkers home — hit blots, build primes, bear off first.",
+    grad:"linear-gradient(180deg,#d7ccc8,#bcaaa4 52%,#795548)" },
+  { id:"ur", icon:"👑", name:"Royal Game of Ur", live:false, country:"mideast", cat:"board", players:["cpu"],
+    hook:"4,500 years old and still ruthless. Race your tokens, land on rosettes, knock rivals back.",
+    grad:"linear-gradient(180deg,#ffe082,#ffca28 52%,#ff8f00)" },
+  { id:"senet", icon:"🐪", name:"Senet", live:false, country:"mideast", cat:"board", players:["cpu"],
+    hook:"The pharaohs' race game — move your pieces off the board before your rival.",
+    grad:"linear-gradient(180deg,#ffecb3,#ffd54f 52%,#ffa000)" },
+  { id:"shutbox", icon:"📦", name:"Shut the Box", live:false, country:"europe", cat:"chance", players:["solo"],
+    hook:"Roll the dice, flip down tiles that sum to your roll. Shut all nine to win.",
+    grad:"linear-gradient(180deg,#a1887f,#8d6e63 52%,#5d4037)" },
+  { id:"molkky", icon:"🎳", name:"Mölkky", live:false, country:"europe", cat:"arcade", players:["solo"],
+    hook:"Knock down the numbered pins — score exactly 50, go over and you're back to 25.",
+    grad:"linear-gradient(180deg,#81d4fa,#29b6f6 52%,#0277bd)" },
+  { id:"reversi", icon:"⚫", name:"Reversi", live:false, country:"europe", cat:"board", players:["cpu"],
+    hook:"Flip your opponent's discs by sandwiching them. Corners are king.",
+    grad:"linear-gradient(180deg,#a5d6a7,#66bb6a 52%,#2e7d32)" },
+  { id:"connect4", icon:"🔴", name:"Connect 4", live:false, country:"europe", cat:"board", players:["cpu","2p"],
+    hook:"Drop discs, connect four in a row. Simple to learn, sneaky to master.",
+    grad:"linear-gradient(180deg,#90caf9,#42a5f5 52%,#1565c0)" },
+  { id:"dominoes", icon:"🁢", name:"Dominoes", live:false, country:"europe", cat:"board", players:["cpu"],
+    hook:"Match the pips, empty your hand first. A classic tile duel vs the CPU.",
+    grad:"linear-gradient(180deg,#eeeeee,#bdbdbd 52%,#757575)" },
+  { id:"loteria", icon:"🌮", name:"Lotería", live:false, country:"americas", cat:"cards", players:["solo"],
+    hook:"Mexican picture bingo — the caller sings, you mark your tabla. ¡Lotería!",
+    grad:"linear-gradient(180deg,#ffab91,#ff7043 52%,#d84315)" },
+  { id:"liarsdice", icon:"🤥", name:"Liar's Dice", live:false, country:"americas", cat:"chance", players:["cpu"],
+    hook:"Bid on hidden dice, bluff outrageously, call the CPU's bluff. Perudo style.",
+    grad:"linear-gradient(180deg,#ce93d8,#ab47bc 52%,#7b1fa2)" },
+  { id:"cornhole", icon:"🌽", name:"Cornhole", live:false, country:"americas", cat:"arcade", players:["solo"],
+    hook:"Toss the beanbags onto the board — in the hole is 3 points. Backyard glory.",
+    grad:"linear-gradient(180deg,#fff59d,#ffee58 52%,#f9a825)" }
 ];
 
-(function renderCards() {
-  var host = document.getElementById("sections");
-  var delay = 0.30;
-  SECTIONS.forEach(function (sec) {
-    var secEl = document.createElement("div");
-    secEl.className = "section";
-    var h = document.createElement("h3");
-    h.textContent = sec.name;
-    secEl.appendChild(h);
-    var grid = document.createElement("div");
-    grid.className = "cards";
-    sec.games.forEach(function (g) {
-      var card = document.createElement(g.live ? "a" : "div");
-      card.className = "card" + (g.live ? "" : " soon");
-      card.style.background = g.grad;
-      card.style.animationDelay = delay + "s";
-      delay += 0.07;
-      if (g.live) card.href = g.id + ".html";
-      var icon = document.createElement("div");
-      icon.className = "icon"; icon.textContent = g.icon;
-      icon.style.animationDelay = (delay * 0.6) + "s";
-      var txt = document.createElement("div");
-      txt.className = "txt";
-      var h2 = document.createElement("h2"); h2.textContent = g.name;
-      var p = document.createElement("p"); p.textContent = g.hook;
-      txt.appendChild(h2); txt.appendChild(p);
-      card.appendChild(icon); card.appendChild(txt);
-      if (g.live) {
-        var play = document.createElement("div");
-        play.className = "play"; play.textContent = "▶";
-        card.appendChild(play);
-      } else {
-        var tag = document.createElement("div");
-        tag.className = "soon-tag"; tag.textContent = "Coming soon";
-        card.appendChild(tag);
-      }
-      grid.appendChild(card);
-    });
-    secEl.appendChild(grid);
-    host.appendChild(secEl);
+var filters = { country: "all", cat: "all", players: "all" };
+var cardsEl = document.getElementById("cards");
+var countEl = document.getElementById("count");
+var emptyEl = document.getElementById("empty");
+var cardEls = [];
+
+function buildChips(hostId, items, key) {
+  var host = document.getElementById(hostId);
+  var all = document.createElement("button");
+  all.className = "chip on"; all.textContent = "All"; all.dataset.val = "all";
+  host.appendChild(all);
+  items.forEach(function (it) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.textContent = it.label; b.dataset.val = it.id;
+    host.appendChild(b);
   });
-})();
+  host.addEventListener("click", function (e) {
+    var btn = e.target.closest(".chip");
+    if (!btn) return;
+    filters[key] = btn.dataset.val;
+    Array.prototype.forEach.call(host.children, function (c) {
+      c.classList.toggle("on", c === btn);
+    });
+    applyFilters();
+  });
+}
+buildChips("countryChips", COUNTRIES, "country");
+buildChips("catChips", CATEGORIES, "cat");
+buildChips("playerChips", PLAYERS, "players");
+
+GAMES.forEach(function (g, idx) {
+  var card = document.createElement(g.live ? "a" : "div");
+  card.className = "card" + (g.live ? "" : " soon");
+  card.style.background = g.grad;
+  if (g.live) card.href = g.id + ".html";
+  var icon = document.createElement("div");
+  icon.className = "icon"; icon.textContent = g.icon;
+  icon.style.animationDelay = (idx * 0.11 % 2.6) + "s";
+  var txt = document.createElement("div");
+  txt.className = "txt";
+  var h2 = document.createElement("h2"); h2.textContent = g.name;
+  var p = document.createElement("p"); p.textContent = g.hook;
+  var meta = document.createElement("div");
+  meta.className = "meta";
+  [COUNTRY_FLAG[g.country] + " " + COUNTRY_NAME[g.country],
+   CAT_NAME[g.cat],
+   g.players.map(function (pl) { return PLAYER_NAME[pl]; }).join(" · ")
+  ].forEach(function (m) {
+    var s = document.createElement("span"); s.textContent = m; meta.appendChild(s);
+  });
+  txt.appendChild(h2); txt.appendChild(p); txt.appendChild(meta);
+  card.appendChild(icon); card.appendChild(txt);
+  if (g.live) {
+    var play = document.createElement("div");
+    play.className = "play"; play.textContent = "▶";
+    card.appendChild(play);
+  } else {
+    var tag = document.createElement("div");
+    tag.className = "soon-tag"; tag.textContent = "Coming soon";
+    card.appendChild(tag);
+  }
+  card._game = g;
+  cardsEl.appendChild(card);
+  cardEls.push(card);
+});
+
+function applyFilters() {
+  var shown = 0;
+  cardEls.forEach(function (card) {
+    var g = card._game;
+    var ok = (filters.country === "all" || g.country === filters.country)
+          && (filters.cat === "all" || g.cat === filters.cat)
+          && (filters.players === "all" || g.players.indexOf(filters.players) !== -1);
+    if (ok) {
+      card.classList.remove("hidden");
+      card.style.animation = "none";
+      void card.offsetWidth;
+      card.style.animation = "";
+      card.style.animationDelay = (shown * 0.05) + "s";
+      shown++;
+    } else {
+      card.classList.add("hidden");
+    }
+  });
+  countEl.textContent = "Showing " + shown + " game" + (shown === 1 ? "" : "s");
+  emptyEl.classList.toggle("show", shown === 0);
+}
+applyFilters();
 
 // Ambient background: wooden tabletop, twinkling string lights, dust.
 (function () {
