@@ -500,7 +500,8 @@ function drawCoinAt(x, y, r, theta, groundY, heightFrac) {
     ctx.beginPath(); ctx.arc(0, 0, gr, 0, 6.2832); ctx.fill();
   }
   ctx.scale(squash, 1);
-  if (c < 0) ctx.scale(-1, 1); // keep emblem readable on the back face
+  // No mirror flip on the back face: a real coin rotating about a vertical
+  // axis shows its back design readable, not mirrored.
   drawCoinFace(r, heads, shade);
   ctx.restore();
 
