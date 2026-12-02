@@ -86,11 +86,33 @@
   .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
   @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .boardWrap { animation: none; } }
+
+  /* ===== How to play (Pocket Arcade shared) ===== */
+  .howBtn{font-size:17px;line-height:1;cursor:pointer;padding:9px 11px;border-radius:999px;color:#ffe9b8;background:linear-gradient(180deg,rgba(120,85,50,.95),rgba(84,56,28,.95));border:2px solid rgba(255,255,255,.75);box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s cubic-bezier(.3,1.5,.5,1),filter .15s ease;font-family:inherit}
+  .howBtn:hover{filter:brightness(1.12)}
+  .howBtn:active{transform:scale(.9)}
+  .howBtn.fixed{position:fixed;right:14px;top:14px;z-index:60}
+  .topBtns{display:flex;gap:8px;align-items:center}
+  .howOverlay{position:fixed;inset:0;z-index:999;background:rgba(24,12,4,.74);display:none;align-items:center;justify-content:center;padding:16px}
+  .howOverlay.open{display:flex}
+  .howCard{position:relative;max-width:460px;width:100%;max-height:88vh;overflow-y:auto;border-radius:22px;padding:22px 20px 18px;color:#fff8eb;background:linear-gradient(180deg,#4a2c14,#33200e 60%,#241608);border:2.5px solid rgba(255,215,130,.85);box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.25);animation:howPop .25s cubic-bezier(.3,1.5,.5,1)}
+  @keyframes howPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+  .howCard h2{font-size:21px;font-weight:900;letter-spacing:.03em;color:#ffecb3;margin:0 38px 12px 0;text-shadow:0 2px 0 rgba(60,30,0,.7)}
+  .howSec{margin-bottom:12px}
+  .howSec h3{font-size:14px;font-weight:900;letter-spacing:.06em;color:#ffd54f;margin-bottom:5px;text-transform:uppercase}
+  .howSec p,.howSec li{font-size:15px;line-height:1.45;color:#fff3d6}
+  .howSec ul{margin:0 0 0 18px;padding:0}
+  .howSec li{margin-bottom:3px}
+  .howClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ef5350,#b71c1c);border:2px solid rgba(255,255,255,.8);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);font-family:inherit}
+  .howClose:active{transform:scale(.9)}
+  .helpHint{position:relative;z-index:4;text-align:center;font-size:14px;font-weight:700;color:#ffe9b8;text-shadow:0 1px 3px rgba(0,0,0,.6);margin:6px 16px 0;pointer-events:none}
+  @media (prefers-reduced-motion: reduce){.howCard{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
 <a class="back" href="index.html">← Arcade</a>
+<button class="howBtn fixed" id="howBtn" aria-label="How to play" title="How to play">❓</button>
 <div class="title">⭐ CHINESE CHECKERS</div>
 <div class="status" id="status">Race your 10 blue marbles to the top camp. Tap a marble, then a glowing hole!</div>
 <div class="banner" id="banner"></div>
@@ -548,6 +570,30 @@ function newGame() {
 document.getElementById("newBtn").addEventListener("click", newGame);
 resize();
 newGame();
+</script>
+<div class="howOverlay" id="howOverlay">
+  <div class="howCard" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+    <button class="howClose" id="howClose" aria-label="Close">✕</button>
+    <h2 id="howTitle">❓ How to play — Chinese Checkers</h2>
+    <div class="howSec"><h3>🎯 Goal</h3><p>Race your 10 blue marbles into the top camp.</p></div>
+    <div class="howSec"><h3>🕹️ How to play</h3><ul><li>Tap one of your blue marbles, then tap a glowing hole to move it.</li><li>Hop over any marble into the empty hole behind it to travel further.</li><li>Chain hops together in one turn to cross the board quickly.</li></ul></div>
+    <div class="howSec"><h3>🏆 Scoring / Winning</h3><p>First to fill the opposite camp with all 10 marbles wins.</p></div>
+    <div class="howSec"><h3>💡 Tip</h3><p>Build 'ladders' of marbles you can hop across — chains win races.</p></div>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('howBtn'),o=document.getElementById('howOverlay'),c=document.getElementById('howClose');
+  if(!b||!o)return;
+  function open(e){if(e)e.stopPropagation();o.classList.add('open');}
+  function close(e){if(e)e.stopPropagation();o.classList.remove('open');}
+  b.addEventListener('click',open);
+  b.addEventListener('pointerdown',function(e){e.stopPropagation();});
+  if(c)c.addEventListener('click',close);
+  o.addEventListener('click',function(e){if(e.target===o)close(e);});
+  o.addEventListener('pointerdown',function(e){e.stopPropagation();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close(e);});
+})();
 </script>
 </body>
 </html>
