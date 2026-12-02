@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Liar's Dice — Pocket Arcade</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a0f08; color: #fff8eb; overflow: hidden;
+    height: 100dvh; position: relative; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5;
+    font-size: 14px; font-weight: 800; color: #fff; text-decoration: none;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(180deg, #42a5f5, #1565c0 55%, #0d47a1);
+    border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s ease;
+  }
+  .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .back:active { transform: scale(.93); }
+  .title {
+    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    font-size: 20px; font-weight: 900; letter-spacing: .05em;
+    background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(146,64,0,.5)) drop-shadow(0 6px 16px rgba(255,160,0,.3));
+  }
+  .status {
+    position: relative; z-index: 4; margin-top: 6px; min-height: 42px;
+    font-size: 14.5px; font-weight: 800; color: #ffe9b8; text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); padding: 0 16px; max-width: 520px;
+  }
+  .cup {
+    position: relative; z-index: 3; margin-top: 6px;
+    width: min(92vw, 430px);
+    border-radius: 18px; padding: 14px 12px;
+    background: linear-gradient(180deg, rgba(62,39,35,.95), rgba(46,28,24,.97));
+    border: 3px solid rgba(255,255,255,.8);
+    box-shadow: 0 24px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.25);
+    animation: panelIn .55s cubic-bezier(.2,1.45,.4,1) both;
+    text-align: center;
+  }
+  .cupLbl { font-size: 12px; font-weight: 900; letter-spacing: .1em; color: #ffcc80; margin-bottom: 8px; }
+  .diceRow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 52px; }
+  .die {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(180deg, #ffffff, #e0e0e0);
+    border: 2.5px solid #37474f;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    align-items: center; justify-items: center; padding: 5px;
+    box-shadow: 0 5px 12px rgba(0,0,0,.4);
+  }
+  .die.cpu { background: linear-gradient(180deg, #90caf9, #1565c0); border-color: #fff; }
+  .die.hidden { background: linear-gradient(180deg, #5d4037, #3e2723); border-color: rgba(255,255,255,.7); color: #ffd54f; font-size: 22px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .die .pip { width: 9px; height: 9px; border-radius: 50%; background: #263238; }
+  .die.cpu .pip { background: #fff; }
+  .die.match { box-shadow: 0 0 0 3px #ffd54f, 0 0 16px rgba(255,213,79,.9); }
+  .die.shake { animation: shakeDie .5s ease; }
+  .bidBox {
+    position: relative; z-index: 4; margin-top: 12px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    padding: 0 10px;
+  }
+  .bidLbl { font-size: 14px; font-weight: 900; color: #ffe9b8; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepBtn {
+    font-family: inherit; font-size: 17px; font-weight: 900; color: #fff;
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(180deg, #42a5f5, #1565c0);
+    border: 2.5px solid #fff;
+    box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.4);
+    transition: transform .14s cubic-bezier(.3,1.7,.5,1);
+  }
+  .stepBtn:active { transform: scale(.88); }
+  .stepBtn:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
+  .bidVal {
+    font-size: 22px; font-weight: 900; color: #fff; min-width: 34px; text-align: center;
+    background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 8px;
+    border: 2px solid rgba(255,255,255,.5);
+  }
+  .hud {
+    position: relative; z-index: 4; margin-top: 12px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 12px;
+  }
+  .pill {
+    font-size: 14px; font-weight: 900; letter-spacing: .03em; color: #fff;
+    padding: 9px 14px; border-radius: 999px;
+    border: 2.5px solid rgba(255,255,255,.85);
+    background: linear-gradient(180deg, #5d4037, #3e2723);
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.3);
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    text-align: center;
+    transition: transform .18s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pill.pop { transform: scale(1.14); }
+  .pill.gold { background: linear-gradient(180deg, #ffe082, #ffb300 55%, #f57c00); color: #4e2600; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .btnRow { position: relative; z-index: 4; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+  .gBtn {
+    font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em;
+    color: #4e2600; cursor: pointer;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe082, #ffb300 52%, #f57c00);
+    border: 3px solid #fff;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.65);
+    transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s ease;
+  }
+  .gBtn:hover { filter: brightness(1.08); }
+  .gBtn:active { transform: scale(.93); }
+  .gBtn.red { background: linear-gradient(180deg, #ef5350, #b71c1c); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .gBtn:disabled { filter: grayscale(.7) brightness(.75); cursor: default; }
+  .banner {
+    position: fixed; left: 50%; top: 26%; transform: translate(-50%,-50%) scale(.6); z-index: 6;
+    font-size: clamp(26px, 7.5vw, 42px); font-weight: 900; letter-spacing: .03em;
+    text-align: center; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 3px 0 rgba(21,50,110,.6), 0 10px 34px rgba(0,0,0,.6);
+    transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    width: 92%;
+  }
+  .banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  @keyframes panelIn { from { opacity:0; transform: translateY(30px) scale(.94); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes shakeDie { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg) translateY(-4px); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-5deg) translateY(-2px); } 80% { transform: rotate(4deg); } }
+  @media (prefers-reduced-motion: reduce) { .cup { animation: none; } .die.shake { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a class="back" href="index.html">← Arcade</a>
+<div class="title">🎲 LIAR'S DICE</div>
+<div class="status" id="status">Bid how many of a face exist across BOTH cups. 1s are wild! Call LIAR if you don't believe it.</div>
+<div class="banner" id="banner"></div>
+
+<div class="cup">
+  <div class="cupLbl">🔴 CPU'S CUP</div>
+  <div class="diceRow" id="cpuDice"></div>
+</div>
+<div class="cup" style="margin-top:10px;">
+  <div class="cupLbl">🔵 YOUR CUP</div>
+  <div class="diceRow" id="yourDice"></div>
+</div>
+
+<div class="bidBox">
+  <span class="bidLbl">Your bid:</span>
+  <div class="stepper">
+    <button class="stepBtn" id="qDown">−</button>
+    <span class="bidVal" id="qVal">1</span>
+    <button class="stepBtn" id="qUp">+</button>
+  </div>
+  <span class="bidLbl">×</span>
+  <div class="stepper">
+    <button class="stepBtn" id="fDown">−</button>
+    <span class="bidVal" id="fVal">2</span>
+    <button class="stepBtn" id="fUp">+</button>
+  </div>
+</div>
+
+<div class="hud">
+  <div class="pill gold" id="bidPill">Current bid: —</div>
+  <div class="pill" id="dicePill">Dice: You 5 · CPU 5</div>
+</div>
+<div class="btnRow">
+  <button class="gBtn" id="bidBtn">📣 BID</button>
+  <button class="gBtn red" id="liarBtn" disabled>🤥 LIAR!</button>
+  <button class="gBtn" id="newBtn">🔄 NEW GAME</button>
+</div>
+
+<script>
+"use strict";
+// --- Sound ---
+var actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function beep(freq, dur, type, vol, slideTo) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sndRoll() { beep(320, 0.07, "square", 0.13, 210); setTimeout(function () { beep(380, 0.07, "square", 0.13, 240); }, 90); }
+function sndBid() { beep(660, 0.09, "triangle", 0.18, 880); }
+function sndLiar() { beep(900, 0.14, "sawtooth", 0.16, 400); }
+function sndWin() {
+  [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+    setTimeout(function () { beep(f, 0.22, "triangle", 0.24); }, i * 95);
+  });
+}
+function sndLose() { beep(330, 0.3, "sawtooth", 0.14, 165); }
+
+// --- Background ---
+(function () {
+  var cv = document.getElementById("bg");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  function frame(now) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#925e34"); g.addColorStop(0.45, "#603a20"); g.addColorStop(1, "#2b1a10");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2;
+    var vx = W / 2, vy = -H * 0.55;
+    for (var i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(W / 2 + i * W * 0.26, H); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.43;
+    [0.16, 0.30, 0.46, 0.64, 0.84].forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(0, H * r); ctx.lineTo(W, H * r); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    var rg = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, W * 0.62);
+    rg.addColorStop(0, "rgba(255,224,178,0.28)"); rg.addColorStop(1, "rgba(255,224,178,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    for (var s = 0; s < 2; s++) {
+      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-10, y0);
+      ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
+      var bulbs = Math.max(7, Math.round(W / 46));
+      for (var b = 0; b < bulbs; b++) {
+        var t = (b + 0.5) / bulbs, mt = 1 - t;
+        var x = mt * mt * -10 + 2 * mt * t * (W / 2) + t * t * (W + 10);
+        var y = mt * mt * y0 + 2 * mt * t * (y0 + sag * 2) + t * t * y0;
+        var col = BULBS[(b + s * 2) % BULBS.length];
+        var tw = 0.75 + 0.25 * Math.sin(now * 0.003 + b * 1.7 + s);
+        var gl = ctx.createRadialGradient(x, y + 7, 1, x, y + 7, 16 * tw);
+        gl.addColorStop(0, col + "77"); gl.addColorStop(1, col + "00");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + 7, 16 * tw, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#322418"; ctx.fillRect(x - 2, y, 4, 4);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y + 8, 4.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// --- Confetti overlay ---
+var fx = document.createElement("canvas");
+fx.style.cssText = "position:fixed;inset:0;z-index:7;pointer-events:none;";
+document.body.appendChild(fx);
+var fxCtx = fx.getContext("2d");
+var fxParts = [];
+function fxResize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+window.addEventListener("resize", fxResize);
+fxResize();
+function confettiRain(n) {
+  var cols = ["#ffd54f", "#ff8a65", "#81d4fa", "#a5d6a7", "#f48fb1", "#fff176"];
+  for (var i = 0; i < n; i++) {
+    fxParts.push({
+      x: Math.random() * fx.width, y: -10 - Math.random() * fx.height * 0.3,
+      vx: (Math.random() - 0.5) * 40, vy: 90 + Math.random() * 130,
+      r: 3 + Math.random() * 4, col: cols[i % cols.length],
+      life: 1.6 + Math.random() * 0.8, t: 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8
+    });
+  }
+}
+var fxLast = 0;
+function fxFrame(now) {
+  var dt = Math.min(0.05, (now - fxLast) / 1000 || 0.016);
+  fxLast = now;
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  for (var j = fxParts.length - 1; j >= 0; j--) {
+    var p = fxParts[j];
+    p.t += dt;
+    if (p.t >= p.life) { fxParts.splice(j, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.rot += p.vr * dt;
+    fxCtx.globalAlpha = 1 - p.t / p.life;
+    fxCtx.fillStyle = p.col;
+    fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+    fxCtx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    fxCtx.restore();
+  }
+  fxCtx.globalAlpha = 1;
+  requestAnimationFrame(fxFrame);
+}
+requestAnimationFrame(fxFrame);
+
+// --- Game ---
+var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+var yourDiceEl = document.getElementById("yourDice");
+var cpuDiceEl = document.getElementById("cpuDice");
+var statusEl = document.getElementById("status");
+var banner = document.getElementById("banner");
+var bidPill = document.getElementById("bidPill");
+var dicePill = document.getElementById("dicePill");
+var bidBtn = document.getElementById("bidBtn");
+var liarBtn = document.getElementById("liarBtn");
+var qVal = document.getElementById("qVal");
+var fVal = document.getElementById("fVal");
+
+var dice = { you: [], cpu: [] };
+var diceCount = { you: 5, cpu: 5 };
+var bid = null; // {q, f, by}
+var turn = "you";
+var busy = false, over = false, revealed = false;
+var myQ = 1, myF = 2;
+
+function dieEl(v, cls, shake) {
+  var d = document.createElement("div");
+  d.className = "die " + cls + (shake ? " shake" : "");
+  if (cls === "hidden") { d.textContent = "?"; return d; }
+  for (var i = 0; i < 9; i++) {
+    var cell = document.createElement("div");
+    if (PIPS[v].indexOf(i) !== -1) cell.className = "pip";
+    d.appendChild(cell);
+  }
+  return d;
+}
+function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
+function showBanner(txt) { banner.textContent = txt; banner.classList.add("show"); }
+function hideBanner() { banner.classList.remove("show"); }
+function totalDice() { return diceCount.you + diceCount.cpu; }
+function countFace(face) {
+  return dice.you.concat(dice.cpu).filter(function (d) { return d === face || d === 1; }).length;
+}
+function render() {
+  yourDiceEl.innerHTML = "";
+  dice.you.forEach(function (d) {
+    var el = dieEl(d, "", false);
+    if (revealed && bid && (d === bid.f || d === 1)) el.classList.add("match");
+    yourDiceEl.appendChild(el);
+  });
+  cpuDiceEl.innerHTML = "";
+  dice.cpu.forEach(function (d) {
+    if (revealed) {
+      var el = dieEl(d, "cpu", false);
+      if (bid && (d === bid.f || d === 1)) el.classList.add("match");
+      cpuDiceEl.appendChild(el);
+    } else {
+      cpuDiceEl.appendChild(dieEl(0, "hidden", false));
+    }
+  });
+  bidPill.textContent = bid ? "Current bid: " + bid.q + " × " + bid.f + " (" + (bid.by === "you" ? "you" : "CPU") + ")" : "Current bid: —";
+  dicePill.textContent = "Dice: You " + diceCount.you + " · CPU " + diceCount.cpu;
+  qVal.textContent = myQ;
+  fVal.textContent = myF;
+  var myTurn = turn === "you" && !busy && !over;
+  bidBtn.disabled = !myTurn;
+  liarBtn.disabled = !(myTurn && bid && bid.by === "cpu");
+  ["qDown", "qUp", "fDown", "fUp"].forEach(function (id) {
+    document.getElementById(id).disabled = !myTurn;
+  });
+}
+function rollAll() {
+  dice.you = [];
+  dice.cpu = [];
+  for (var i = 0; i < diceCount.you; i++) dice.you.push(1 + Math.floor(Math.random() * 6));
+  for (var j = 0; j < diceCount.cpu; j++) dice.cpu.push(1 + Math.floor(Math.random() * 6));
+  dice.you.sort();
+  dice.cpu.sort();
+  sndRoll();
+}
+function validBid(q, f) {
+  if (!bid) return q >= 1 && f >= 2 && f <= 6 && q <= totalDice();
+  if (q < 1 || q > totalDice() || f < 2 || f > 6) return false;
+  return q > bid.q || (q === bid.q && f > bid.f);
+}
+function suggestBid() {
+  // Minimum legal raise from current bid
+  if (!bid) { myQ = 1; myF = 2; return; }
+  if (bid.f < 6) { myQ = bid.q; myF = bid.f + 1; }
+  else { myQ = Math.min(totalDice(), bid.q + 1); myF = 2; }
+}
+function cpuExpected(face) {
+  var own = dice.cpu.filter(function (d) { return d === face || d === 1; }).length;
+  var unknown = diceCount.you;
+  return own + unknown / 3; // face or wild 1 = 2/6
+}
+function cpuAct() {
+  if (over) return;
+  if (bid && bid.by === "you") {
+    var exp = cpuExpected(bid.f);
+    var bluffCall = Math.random() < 0.12;
+    if (bid.q > exp + 0.9 || (bid.q > exp + 0.4 && bluffCall)) {
+      statusEl.textContent = "🤥 CPU calls LIAR on your " + bid.q + " × " + bid.f + "!";
+      sndLiar();
+      setTimeout(function () { resolveChallenge("cpu"); }, 1100);
+      return;
+    }
+  }
+  // Raise: pick best face by own count
+  var bestFace = 2, bestOwn = -1;
+  for (var f = 2; f <= 6; f++) {
+    var own = dice.cpu.filter(function (d) { return d === f || d === 1; }).length;
+    if (own > bestOwn) { bestOwn = own; bestFace = f; }
+  }
+  var exp2 = cpuExpected(bestFace);
+  var targetQ = Math.max(1, Math.round(exp2));
+  if (Math.random() < 0.18) targetQ += 1; // bluff up
+  var q = targetQ, face = bestFace;
+  if (bid) {
+    if (q < bid.q || (q === bid.q && face <= bid.f)) {
+      // minimum raise
+      if (bid.f < 6) { q = bid.q; face = bid.f + 1; }
+      else { q = bid.q + 1; face = 2; }
+    }
+  }
+  if (q > totalDice() || !validBid(q, face)) {
+    // Can't raise sensibly → call liar if there's a bid, else min bid
+    if (bid) {
+      statusEl.textContent = "🤥 CPU calls LIAR!";
+      sndLiar();
+      setTimeout(function () { resolveChallenge("cpu"); }, 1100);
+      return;
+    }
+    q = 1; face = 2;
+  }
+  bid = { q: q, f: face, by: "cpu" };
+  sndBid();
+  popPill(bidPill);
+  statusEl.textContent = "🔴 CPU bids " + q + " × " + face + ". Raise it or call LIAR!";
+  suggestBid();
+  turn = "you";
+  busy = false;
+  render();
+}
+function resolveChallenge(caller) {
+  revealed = true;
+  var actual = countFace(bid.f);
+  var bidTrue = actual >= bid.q;
+  var loser = bidTrue ? caller : bid.by;
+  render();
+  diceCount[loser]--;
+  var msg = "There were " + actual + " × " + bid.f + " (bid " + bid.q + "). ";
+  if (bidTrue) {
+    msg += (caller === "you" ? "The bid was TRUE — you lose a die! 😖" : "The bid was TRUE — CPU loses a die! 🎉");
+  } else {
+    msg += (bid.by === "you" ? "You bluffed and got caught — you lose a die! 😖" : "CPU was bluffing — CPU loses a die! 🎉");
+  }
+  statusEl.textContent = msg;
+  if (loser === "cpu") confettiRain(60);
+  render();
+  if (diceCount.you === 0 || diceCount.cpu === 0) {
+    over = true;
+    setTimeout(function () {
+      if (diceCount.cpu === 0) {
+        showBanner("🎲 YOU WIN!");
+        statusEl.textContent = "🎉 CPU is out of dice — you win the game!";
+        sndWin();
+        confettiRain(160);
+      } else {
+        showBanner("CPU WINS");
+        statusEl.textContent = "😖 You're out of dice. Rematch?";
+        sndLose();
+      }
+      setTimeout(hideBanner, 3000);
+      render();
+    }, 1800);
+    return;
+  }
+  setTimeout(function () {
+    newRound(loser === "you" ? "cpu" : "you");
+  }, 2600);
+}
+function newRound(starter) {
+  bid = null;
+  revealed = false;
+  turn = starter;
+  busy = starter === "cpu";
+  rollAll();
+  suggestBid();
+  statusEl.textContent = starter === "you" ? "New round! Make the opening bid." : "New round — CPU opens.";
+  render();
+  if (starter === "cpu") setTimeout(cpuAct, 900);
+}
+function newGame() {
+  ensureAudio();
+  diceCount = { you: 5, cpu: 5 };
+  over = false;
+  hideBanner();
+  newRound("you");
+  beep(660, 0.1, "triangle", 0.16);
+}
+bidBtn.addEventListener("click", function () {
+  ensureAudio();
+  if (turn !== "you" || busy || over) return;
+  if (!validBid(myQ, myF)) {
+    statusEl.textContent = "⚠️ Bid must raise: more dice, or same count with a higher face (2–6).";
+    beep(200, 0.12, "square", 0.12);
+    return;
+  }
+  bid = { q: myQ, f: myF, by: "you" };
+  sndBid();
+  popPill(bidPill);
+  statusEl.textContent = "You bid " + myQ + " × " + myF + ". CPU is deciding…";
+  turn = "cpu";
+  busy = true;
+  render();
+  setTimeout(cpuAct, 900);
+});
+liarBtn.addEventListener("click", function () {
+  ensureAudio();
+  if (turn !== "you" || busy || over || !bid || bid.by !== "cpu") return;
+  busy = true;
+  sndLiar();
+  statusEl.textContent = "🤥 You call LIAR on CPU's " + bid.q + " × " + bid.f + "!";
+  render();
+  setTimeout(function () { resolveChallenge("you"); }, 1100);
+});
+document.getElementById("qUp").addEventListener("click", function () { myQ = Math.min(totalDice(), myQ + 1); render(); });
+document.getElementById("qDown").addEventListener("click", function () { myQ = Math.max(1, myQ - 1); render(); });
+document.getElementById("fUp").addEventListener("click", function () { myF = Math.min(6, myF + 1); render(); });
+document.getElementById("fDown").addEventListener("click", function () { myF = Math.max(2, myF - 1); render(); });
+document.getElementById("newBtn").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>
