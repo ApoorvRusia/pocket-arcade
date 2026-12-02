@@ -447,16 +447,20 @@ function doMove(fromK, toK, who, done) {
   requestAnimationFrame(step);
 }
 function cpuScore(bd) {
-  // Lower is better for CPU: sum of distances from CPU marbles to nearest unfilled target cell
-  var targets = PLAYER_CAMP.filter(function (k) { return bd[k] !== 2; });
-  var total = 0;
+  // Lower is better for CPU: sum of distances to nearest unfilled target cell
+  // (marbles already home score 0), plus a straggler penalty on the furthest marble.
+  var targetSet = {};
+  PLAYER_CAMP.forEach(function (k) { targetSet[k] = true; });
+  var unfilled = PLAYER_CAMP.filter(function (k) { return bd[k] !== 2; });
+  var total = 0, maxD = 0;
   Object.keys(bd).forEach(function (k) {
-    if (bd[k] !== 2) return;
+    if (bd[k] !== 2 || targetSet[k]) return;
     var best = 99;
-    targets.forEach(function (tk) { best = Math.min(best, hexDist(CELLS[k], CELLS[tk])); });
+    unfilled.forEach(function (tk) { best = Math.min(best, hexDist(CELLS[k], CELLS[tk])); });
     total += best;
+    if (best > maxD) maxD = best;
   });
-  return total;
+  return total + 2 * maxD;
 }
 function cpuTurn() {
   if (over) return;
@@ -470,7 +474,7 @@ function cpuTurn() {
       Object.keys(dests).forEach(function (dk) {
         var bd = Object.assign({}, board);
         bd[k] = 0; bd[dk] = 2;
-        var sc = cpuScore(bd) + Math.random() * 0.6;
+        var sc = cpuScore(bd) + Math.random() * 0.4;
         if (sc < bestScore - 0.001) { bestScore = sc; bestMoves = [{ from: k, to: dk }]; }
         else if (Math.abs(sc - bestScore) <= 0.001) bestMoves.push({ from: k, to: dk });
       });
