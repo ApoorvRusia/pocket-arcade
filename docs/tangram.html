@@ -356,7 +356,7 @@ function draw() {
   });
   // Pieces (locked first, then loose, selected last)
   var order = IDS.slice().sort(function (a, b) {
-    var la = pieces[a].locked ? 0 : 1, lb = pieces[b].locked ? 0 : 1;
+    var la = pieces[a] && pieces[a].locked ? 0 : 1, lb = pieces[b] && pieces[b].locked ? 0 : 1;
     if (la !== lb) return la - lb;
     if (a === selected) return 1;
     if (b === selected) return -1;
@@ -470,7 +470,7 @@ canvas.addEventListener("pointerdown", function (e) {
   var pos = eventPos(e);
   // Topmost loose piece under pointer (reverse draw order)
   var order = IDS.slice().sort(function (a, b) {
-    var la = pieces[a].locked ? 0 : 1, lb = pieces[b].locked ? 0 : 1;
+    var la = pieces[a] && pieces[a].locked ? 0 : 1, lb = pieces[b] && pieces[b].locked ? 0 : 1;
     if (la !== lb) return la - lb;
     if (a === selected) return 1;
     if (b === selected) return -1;
@@ -540,8 +540,8 @@ document.getElementById("resetBtn").addEventListener("click", function () {
   loadShape(shapeIdx);
   beep(660, 0.1, "triangle", 0.16);
 });
-resize();
 loadShape(0);
+resize();
 </script>
 <div class="howOverlay" id="howOverlay">
   <div class="howCard" role="dialog" aria-modal="true" aria-labelledby="howTitle">
