@@ -28,7 +28,7 @@
   .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
   .back:active { transform: scale(.93); }
   .title {
-    position: relative; z-index: 4; margin-top: 14px; text-align: center; pointer-events: none;
+    position: relative; z-index: 4; margin-top: 36px; text-align: center; pointer-events: none;
     font-size: 20px; font-weight: 900; letter-spacing: .05em;
     background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
     -webkit-background-clip: text; background-clip: text;
@@ -369,7 +369,7 @@ function frame(now) {
   var dt = Math.min(0.033, (now - lastT) / 1000 || 0.016);
   lastT = now;
   if (playing) {
-    var grav = 620 + Math.min(streak, 40) * 7;
+    var grav = 540 + Math.min(streak, 40) * 7;
     cock.vy += grav * dt;
     cock.x += cock.vx * dt;
     cock.y += cock.vy * dt;
@@ -409,7 +409,7 @@ function startGame() {
   cock.x = W / 2;
   cock.y = H * 0.3;
   cock.vx = (Math.random() - 0.5) * 60;
-  cock.vy = -120;
+  cock.vy = -260;
   cock.rot = 0;
   cock.vr = 0;
   rings = [];
@@ -425,8 +425,8 @@ canvas.addEventListener("pointerdown", function (e) {
   var rect = canvas.getBoundingClientRect();
   var x = e.clientX - rect.left, y = e.clientY - rect.top;
   var d = Math.hypot(x - cock.x, y - cock.y);
-  if (d < 78) {
-    var offset = (cock.x - x) / 78; // -1..1
+  if (d < 95) {
+    var offset = (cock.x - x) / 95; // -1..1
     cock.vy = -(430 + Math.random() * 70);
     cock.vx = offset * 190 + (Math.random() - 0.5) * 40;
     cock.vr = (Math.random() - 0.5) * 7;
