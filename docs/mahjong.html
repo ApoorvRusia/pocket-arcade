@@ -310,7 +310,7 @@ var banner = document.getElementById("banner");
 
 var tiles = []; // {x,y,z,face,el,alive}
 var selected = null;
-var history = [];
+var moveHistory = [];
 var startedAt = 0, timerId = null, over = false;
 var best = 0;
 try { best = parseInt(localStorage.getItem("mahjong-best") || "0", 10) || 0; } catch (e) {}
@@ -459,7 +459,7 @@ function onTileTap(t) {
     a.alive = false; b.alive = false;
     a.el.classList.add("gone"); b.el.classList.add("gone");
     a.el.classList.remove("selected");
-    history.push([a, b]);
+    moveHistory.push([a, b]);
     sndMatch();
     updateHud();
     popPill(pairsPill);
@@ -476,7 +476,7 @@ function newGame() {
   boardEl.innerHTML = "";
   tiles = dealSolvable();
   selected = null;
-  history = [];
+  moveHistory = [];
   over = false;
   hideBanner();
   tiles.forEach(function (t) {
@@ -512,8 +512,8 @@ document.getElementById("hintBtn").addEventListener("click", function () {
 });
 document.getElementById("undoBtn").addEventListener("click", function () {
   ensureAudio();
-  if (!history.length || over) return;
-  var pair = history.pop();
+  if (!moveHistory.length || over) return;
+  var pair = moveHistory.pop();
   pair.forEach(function (t) {
     t.alive = true;
     t.el.classList.remove("gone", "selected");
