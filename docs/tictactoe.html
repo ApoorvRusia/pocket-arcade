@@ -165,9 +165,9 @@
 <div class="board" id="board"></div>
 
 <div class="hud">
-  <div class="pill xp" id="xPill">✕ 0</div>
+  <div class="pill xp" id="xPill">X 0</div>
   <div class="pill" id="dPill">Draws 0</div>
-  <div class="pill op" id="oPill">◯ 0</div>
+  <div class="pill op" id="oPill">O 0</div>
 </div>
 <button class="newBtn" id="newBtn">🔀 NEW GAME</button>
 
@@ -327,9 +327,9 @@ try {
 function popPill(el) { el.classList.add("pop"); setTimeout(function () { el.classList.remove("pop"); }, 190); }
 function saveScore() { try { localStorage.setItem("ttt-score", JSON.stringify(wins)); } catch (e) {} }
 function updateScore() {
-  xPill.textContent = "✕ " + wins.X;
+  xPill.textContent = "X " + wins.X;
   dPill.textContent = "Draws " + wins.D;
-  oPill.textContent = "◯ " + wins.O;
+  oPill.textContent = "O " + wins.O;
 }
 function winnerOf(b) {
   for (var k = 0; k < LINES.length; k++) {
@@ -380,7 +380,7 @@ function render() {
   cells.forEach(function (c, i) {
     var v = board[i];
     c.className = "cell" + (v ? " " + v.toLowerCase() : "");
-    c.innerHTML = v ? '<span class="mark">' + (v === "X" ? "✕" : "◯") + "</span>" : "";
+    c.innerHTML = v ? '<span class="mark">' + (v === "X" ? "X" : "O") + "</span>" : "";
   });
 }
 function endRound(result) {
