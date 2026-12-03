@@ -28,7 +28,7 @@
   .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
   .back:active { transform: scale(.93); }
   .title {
-    position: relative; z-index: 4; margin-top: 16px; text-align: center; pointer-events: none;
+    position: relative; z-index: 4; margin-top: 36px; text-align: center; pointer-events: none;
     font-size: 22px; font-weight: 900; letter-spacing: .06em;
     background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
     -webkit-background-clip: text; background-clip: text;
@@ -212,7 +212,7 @@ function sndOver() { beep(300, 0.3, "sawtooth", 0.16, 110); }
     vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     for (var s = 0; s < 2; s++) {
-      var y0 = 4 + s * 22, sag = 16 + s * 6;
+      var y0 = -2 + s * 10, sag = 7 + s * 3;
       ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-10, y0);
       ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
