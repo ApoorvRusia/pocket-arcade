@@ -305,7 +305,7 @@ var bestPill = document.getElementById("bestPill");
 var banner = document.getElementById("banner");
 
 var grid, tiles = {}, nextId = 1, score = 0, won = false, over = false, animating = false;
-var history = [];
+var moveHistory = [];
 var best = 0;
 try { best = parseInt(localStorage.getItem("2048-best") || "0", 10) || 0; } catch (e) {}
 bestPill.textContent = "🏆 Best " + best;
@@ -394,7 +394,7 @@ function newGame() {
   ensureAudio();
   Object.keys(tiles).forEach(function (id) { removeTile(tiles[id]); });
   grid = [[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null]];
-  score = 0; won = false; over = false; history = [];
+  score = 0; won = false; over = false; moveHistory = [];
   scorePill.textContent = "Score 0";
   hideBanner();
   spawnRandom(); spawnRandom();
@@ -460,8 +460,8 @@ function move(dx, dy) {
     });
   });
   if (!moved) return;
-  history.push(before);
-  if (history.length > 40) history.shift();
+  moveHistory.push(before);
+  if (moveHistory.length > 40) moveHistory.shift();
   animating = true;
   layoutSlots();
   if (gained) { sndMerge(maxMerge); } else { sndSlide(); }
@@ -495,8 +495,8 @@ function move(dx, dy) {
 document.getElementById("newBtn").addEventListener("click", newGame);
 document.getElementById("undoBtn").addEventListener("click", function () {
   ensureAudio();
-  if (!history.length || animating) return;
-  restore(history.pop());
+  if (!moveHistory.length || animating) return;
+  restore(moveHistory.pop());
   beep(440, 0.08, "triangle", 0.15);
 });
 window.addEventListener("keydown", function (e) {
