@@ -27,7 +27,7 @@
   .back:hover { filter: brightness(1.12); transform: translateY(-1px); }
   .back:active { transform: scale(.93); }
   .title {
-    position: fixed; left: 0; right: 0; top: 14px; z-index: 4; text-align: center; pointer-events: none;
+    position: fixed; left: 0; right: 0; top: 34px; z-index: 4; text-align: center; pointer-events: none;
     font-size: 22px; font-weight: 900; letter-spacing: .06em;
     background: linear-gradient(180deg, #fff3c4, #ffd54f 45%, #f57c00);
     -webkit-background-clip: text; background-clip: text;
@@ -95,7 +95,7 @@
   .howSec li{margin-bottom:3px}
   .howClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ef5350,#b71c1c);border:2px solid rgba(255,255,255,.8);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);font-family:inherit}
   .howClose:active{transform:scale(.9)}
-  .helpHint{position:relative;z-index:4;text-align:center;font-size:14px;font-weight:700;color:#ffe9b8;text-shadow:0 1px 3px rgba(0,0,0,.6);margin:6px 16px 0;pointer-events:none}
+  .helpHint{position:fixed;left:0;right:0;top:64px;z-index:4;text-align:center;font-size:14px;font-weight:700;color:#ffe9b8;text-shadow:0 1px 3px rgba(0,0,0,.6);margin:0;padding:0 16px;pointer-events:none}
   @media (prefers-reduced-motion: reduce){.howCard{animation:none}}
 </style>
 </head>
@@ -306,7 +306,7 @@ function drawBackground(now) {
   // String lights
   var BULBS = ["#ffd54f", "#ff8a65", "#81d4fa", "#fff176", "#ffab91"];
   for (var s = 0; s < 2; s++) {
-    var y0 = 4 + s * 22, sag = 16 + s * 6;
+    var y0 = -2 + s * 10, sag = 7 + s * 3;
     ctx.strokeStyle = "rgba(40,24,12,0.8)"; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-10, y0);
     ctx.quadraticCurveTo(W / 2, y0 + sag * 2, W + 10, y0); ctx.stroke();
