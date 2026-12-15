@@ -110,3 +110,7 @@ The hub filters by country/region, category, and players — pick your corner of
 - Sound is synthesized in-browser with WebAudio — no audio files.
 - Best scores live in your browser's local storage.
 - Add the hub page to your phone's home screen for an app-like icon.
+
+## Roadmap
+
+- **Reskin to Pocket Retro standard** — Pocket Retro's animated lobby, era art and room intros raised the bar; the carnival midway hub gets the same treatment (animated hero, richer game tiles, intro moment) in the branding phase. Parked until then — AI project shipping comes first (2026-12-15).
